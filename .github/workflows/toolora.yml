@@ -1,0 +1,26 @@
+name: Toolora CI
+
+on:
+  push:
+    paths:
+      - "toolora/**"
+  pull_request:
+    paths:
+      - "toolora/**"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: toolora
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: toolora/package-lock.json
+      - run: npm install
+      - run: npm run build
