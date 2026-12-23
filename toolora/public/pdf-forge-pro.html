@@ -1,2 +1,920 @@
-<!-- Placeholder: copy the repository-root pdf-forge-pro.html into this public path during migration. The canonical legacy editor remains at /pdf-forge-pro.html in the repository until bundled here. -->
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PDF editor migration pending</title></head><body style="font-family:system-ui;padding:3rem;max-width:40rem;margin:auto"><h1>PDF editor migration pending</h1><p>The original editor is preserved at the repository root. Copy the legacy file into this public folder to enable the dashboard editor link after validating offline asset bundling.</p><a href="/">← Back to Toolora</a></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF Forge Pro — Free PDF Editor</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --sidebar: #f9fafb;
+  --border: #e5e7eb;
+  --text: #111827;
+  --muted: #6b7280;
+  --accent: #4f46e5;
+  --accent-light: #e0e7ff;
+  --accent-hover: #4338ca;
+  --danger: #ef4444;
+  --success: #10b981;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+  --shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+  --shadow-lg: 0 10px 40px rgba(0,0,0,0.15);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background: var(--bg); color: var(--text); overflow: hidden; height: 100vh;
+}
+.app { display: flex; flex-direction: column; height: 100vh; }
+
+/* TOPBAR */
+.topbar {
+  height: 56px; background: var(--surface); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 20px; gap: 16px; flex-shrink: 0; z-index: 50;
+}
+.logo { font-size: 20px; font-weight: 800; color: var(--accent); display: flex; align-items: center; gap: 10px; letter-spacing: -0.5px; }
+.logo svg { width: 28px; height: 28px; }
+.tool-groups { display: flex; gap: 6px; flex: 1; justify-content: center; }
+.tool-group {
+  display: flex; gap: 2px; background: var(--bg); padding: 3px; border-radius: 10px;
+  border: 1px solid var(--border);
+}
+.tool-btn {
+  padding: 8px 14px; border: none; background: transparent; border-radius: 7px;
+  cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 500;
+  transition: all 0.12s; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+}
+.tool-btn:hover { background: #e5e7eb; color: var(--text); }
+.tool-btn.active { background: var(--accent); color: white; box-shadow: var(--shadow-sm); }
+.tool-btn .icon { font-size: 15px; }
+.actions { display: flex; gap: 10px; align-items: center; }
+.btn {
+  padding: 8px 18px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); cursor: pointer; font-size: 13px; font-weight: 600;
+  transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn:hover { border-color: #d1d5db; background: #f9fafb; }
+.btn-primary { background: var(--accent); color: white; border-color: var(--accent); }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+input[type="file"] { display: none; }
+
+/* WORKSPACE */
+.workspace { flex: 1; display: flex; overflow: hidden; }
+
+/* SIDEBAR */
+.sidebar {
+  width: 210px; background: var(--sidebar); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; flex-shrink: 0; z-index: 40;
+}
+.sidebar-header {
+  padding: 14px 16px; font-weight: 700; font-size: 12px; text-transform: uppercase;
+  letter-spacing: 0.8px; color: var(--muted); border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.thumbnails { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.thumb-item {
+  background: white; border: 2px solid transparent; border-radius: 8px;
+  padding: 6px; cursor: pointer; box-shadow: var(--shadow-sm);
+  position: relative; transition: all 0.15s;
+}
+.thumb-item:hover { transform: translateY(-1px); box-shadow: var(--shadow); border-color: #c7d2fe; }
+.thumb-item.active { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+.thumb-item.dragging { opacity: 0.4; }
+.thumb-item canvas { width: 100%; display: block; border-radius: 4px; background: white; }
+.thumb-num { text-align: center; font-size: 11px; color: var(--muted); margin-top: 5px; font-weight: 600; }
+.thumb-actions {
+  position: absolute; top: 2px; right: 2px; display: none; gap: 2px;
+}
+.thumb-item:hover .thumb-actions { display: flex; }
+.thumb-actions button {
+  width: 22px; height: 22px; border: none; border-radius: 4px; font-size: 10px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.95); color: var(--muted); box-shadow: var(--shadow-sm);
+}
+.thumb-actions button:hover { background: var(--danger); color: white; }
+.thumb-actions button.rotate:hover { background: var(--accent); color: white; }
+.page-ops {
+  padding: 14px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px;
+}
+.page-ops button { padding: 8px; font-size: 12px; border: 1px solid var(--border); background: white; border-radius: 6px; cursor: pointer; font-weight: 500; }
+.page-ops button:hover { background: var(--bg); border-color: #d1d5db; }
+
+/* MAIN AREA */
+.main-area { flex: 1; overflow: auto; padding: 40px 20px; background: #e5e7eb; position: relative; }
+.pages-stack { display: flex; flex-direction: column; align-items: center; gap: 40px; padding-bottom: 60px; min-height: 100%; }
+.page-wrapper { display: flex; align-items: flex-start; gap: 12px; }
+.page-view {
+  background: white; box-shadow: var(--shadow-lg); border-radius: 6px;
+  position: relative; overflow: hidden; flex-shrink: 0;
+  transition: box-shadow 0.2s;
+}
+.page-view:hover { box-shadow: 0 14px 50px rgba(0,0,0,0.2); }
+.page-view canvas.base { display: block; }
+.page-view .overlay-canvas {
+  position: absolute; top: 0; left: 0; cursor: crosshair;
+}
+.page-view .text-layer {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  line-height: 1; z-index: 5;
+}
+.text-layer .text-item {
+  position: absolute; color: transparent; cursor: text;
+  transform-origin: 0% 0%; padding: 1px 2px; margin: -1px -2px;
+  border-radius: 2px; transition: background 0.1s;
+}
+.text-layer .text-item:hover { background: rgba(79,70,229,0.08); }
+.text-layer .text-item.editing { background: white; color: var(--text); border: 2px solid var(--accent); z-index: 20; outline: none; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+
+/* Annotations */
+.ann-box {
+  position: absolute; pointer-events: none; z-index: 6; border-radius: 2px;
+}
+.ann-highlight { background: rgba(250,204,21,0.35); mix-blend-mode: multiply; }
+.ann-underline { border-bottom: 2.5px solid var(--accent); opacity: 0.8; }
+.ann-strike { background: linear-gradient(to bottom, transparent 45%, var(--danger) 45%, var(--danger) 55%, transparent 55%); }
+.ann-whiteout { background: white; border: 1px solid #f3f4f6; }
+.ann-image { position: absolute; z-index: 10; border: 2px solid transparent; border-radius: 4px; }
+.ann-image:hover { border-color: var(--accent); }
+.ann-image img { display: block; max-width: 100%; border-radius: 3px; }
+.ann-signature { position: absolute; z-index: 10; border: 2px solid transparent; }
+.ann-signature:hover { border-color: var(--accent); }
+.ann-signature img { display: block; max-width: 200px; }
+
+/* Form fields */
+.form-field {
+  position: absolute; z-index: 15; background: rgba(255,255,255,0.9);
+  border: 2px solid var(--accent); border-radius: 4px; padding: 4px 8px;
+  font-size: 14px; outline: none; min-width: 80px;
+}
+.form-checkbox {
+  position: absolute; z-index: 15; width: 18px; height: 18px; cursor: pointer;
+}
+
+/* Empty state */
+.empty-state {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; color: var(--muted); gap: 16px;
+}
+.empty-state h2 { color: var(--text); font-size: 24px; }
+.empty-box {
+  border: 2px dashed #d1d5db; border-radius: 16px; padding: 60px 80px;
+  text-align: center; transition: all 0.2s; background: white;
+}
+.empty-box.dragover { border-color: var(--accent); background: var(--accent-light); }
+.empty-box .btn-primary { margin-top: 16px; }
+
+/* RIGHT PANEL */
+.right-panel {
+  width: 230px; background: var(--sidebar); border-left: 1px solid var(--border);
+  padding: 20px; overflow-y: auto; flex-shrink: 0; z-index: 40;
+}
+.panel-section { margin-bottom: 24px; }
+.panel-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
+.color-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.color-swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: transform 0.1s; }
+.color-swatch:hover { transform: scale(1.15); }
+.color-swatch.active { border-color: var(--text); box-shadow: 0 0 0 2px white, 0 0 0 4px var(--accent); }
+.size-slider { width: 100%; margin-top: 8px; }
+
+/* STATUS BAR */
+.statusbar {
+  height: 34px; background: var(--surface); border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px; font-size: 12px; color: var(--muted); flex-shrink: 0; z-index: 50;
+}
+.zoom-controls { display: flex; align-items: center; gap: 8px; }
+.zoom-controls button {
+  width: 26px; height: 26px; border: 1px solid var(--border); background: white;
+  border-radius: 5px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center;
+}
+.zoom-controls button:hover { border-color: #d1d5db; background: var(--bg); }
+
+/* MODALS */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+  z-index: 1000; align-items: center; justify-content: center; backdrop-filter: blur(2px);
+}
+.modal-box {
+  background: white; border-radius: 16px; padding: 28px; width: 90%; max-width: 520px;
+  box-shadow: 0 25px 80px rgba(0,0,0,0.25); animation: modalIn 0.2s ease;
+}
+@keyframes modalIn { from { opacity:0; transform: scale(0.96); } to { opacity:1; transform: scale(1); } }
+.modal-box h3 { margin-bottom: 20px; font-size: 18px; }
+.sig-pad { border: 2px solid var(--border); border-radius: 10px; width: 100%; height: 180px; background: #fff; cursor: crosshair; touch-action: none; }
+.modal-btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.modal-btns button { padding: 9px 20px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; font-size: 13px; }
+.btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border) !important; }
+.btn-secondary:hover { background: #e5e7eb; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      PDF Forge Pro
+    </div>
+    <div class="tool-groups">
+      <div class="tool-group">
+        <button class="tool-btn active" data-tool="select" title="Select (V)"><span class="icon">↖</span> Select</button>
+        <button class="tool-btn" data-tool="text" title="Add Text (T)"><span class="icon">T</span> Text</button>
+        <button class="tool-btn" data-tool="edit" title="Edit Text (E)"><span class="icon">✎</span> Edit</button>
+      </div>
+      <div class="tool-group">
+        <button class="tool-btn" data-tool="highlight" title="Highlight"><span class="icon">🖍</span> Highlight</button>
+        <button class="tool-btn" data-tool="underline" title="Underline"><span class="icon">U</span> Underline</button>
+        <button class="tool-btn" data-tool="strikeout" title="Strikeout"><span class="icon">S</span> Strike</button>
+      </div>
+      <div class="tool-group">
+        <button class="tool-btn" data-tool="draw" title="Draw"><span class="icon">✏</span> Draw</button>
+        <button class="tool-btn" data-tool="whiteout" title="Whiteout"><span class="icon">■</span> Whiteout</button>
+        <button class="tool-btn" data-tool="image" title="Add Image"><span class="icon">🖼</span> Image</button>
+        <button class="tool-btn" data-tool="signature" title="Signature"><span class="icon">✍</span> Sign</button>
+      </div>
+    </div>
+    <div class="actions">
+      <label class="btn"><input type="file" id="fileInput" accept=".pdf">📂 Open</label>
+      <button class="btn btn-primary" onclick="exportPDF()">💾 Save PDF</button>
+    </div>
+  </header>
+
+  <!-- WORKSPACE -->
+  <div class="workspace">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <span>Pages</span>
+        <span id="pageCount" style="font-weight:500;color:var(--muted)">0</span>
+      </div>
+      <div class="thumbnails" id="thumbnails"></div>
+      <div class="page-ops">
+        <button onclick="addBlankPage()">➕ Blank Page</button>
+        <button onclick="mergePDF()">➕ Merge PDF</button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main-area" id="mainArea">
+      <div class="pages-stack" id="pagesStack"></div>
+      <div class="empty-state" id="emptyState">
+        <div class="empty-box" id="emptyBox">
+          <h2>📄 Open a PDF to start editing</h2>
+          <p>Drag & drop a PDF file here, or click Open to browse</p>
+          <label class="btn btn-primary"><input type="file" id="emptyInput" accept=".pdf" style="display:none">Choose File</label>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right Panel -->
+    <aside class="right-panel">
+      <div class="panel-section">
+        <div class="panel-title">Color</div>
+        <div class="color-grid" id="colorGrid"></div>
+      </div>
+      <div class="panel-section">
+        <div class="panel-title">Stroke / Size</div>
+        <input type="range" class="size-slider" id="sizeSlider" min="1" max="20" value="3">
+        <div style="text-align:center;font-size:12px;color:var(--muted);margin-top:6px" id="sizeValue">3px</div>
+      </div>
+      <div class="panel-section">
+        <div class="panel-title">Info</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.7">
+          <div>Tool: <span id="toolName" style="color:var(--text);font-weight:600">Select</span></div>
+          <div>Zoom: <span id="zoomDisplay" style="color:var(--text);font-weight:600">120%</span></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- STATUS BAR -->
+  <footer class="statusbar">
+    <span id="statusText">Ready — All processing is local</span>
+    <div class="zoom-controls">
+      <button onclick="changeZoom(-0.1)">−</button>
+      <span id="zoomText">120%</span>
+      <button onclick="changeZoom(0.1)">+</button>
+      <button onclick="fitZoom()" title="Fit to width" style="width:auto;padding:0 8px;font-size:11px">Fit</button>
+    </div>
+  </footer>
+</div>
+
+<!-- Signature Modal -->
+<div class="modal-overlay" id="sigModal">
+  <div class="modal-box">
+    <h3>✍️ Draw Signature</h3>
+    <canvas class="sig-pad" id="sigCanvas"></canvas>
+    <div class="modal-btns">
+      <button class="btn-secondary" onclick="clearSignature()">Clear</button>
+      <button class="btn-secondary" onclick="closeSignature()">Cancel</button>
+      <button class="btn-primary" onclick="saveSignature()">Add Signature</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden inputs -->
+<input type="file" id="imageInput" accept="image/*" style="display:none">
+<input type="file" id="mergeFileInput" accept=".pdf" style="display:none">
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// ===== STATE =====
+const App = {
+  pdfDoc: null, pdfBytes: null, pdfJsDoc: null,
+  pages: [],
+  tool: 'select',
+  color: '#facc15',
+  size: 3,
+  zoom: 1.2,
+  selectedPage: 0,
+  isDrawing: false, drawStart: null,
+  sigPage: null, sigX: 0, sigY: 0,
+  colors: ['#facc15','#4ade80','#60a5fa','#f87171','#a78bfa','#fb923c','#111827','#ef4444','#10b981','#3b82f6']
+};
+
+const $ = id => document.getElementById(id);
+
+// ===== INIT =====
+function init() {
+  const cg = $('colorGrid');
+  App.colors.forEach((c,i) => {
+    const s = document.createElement('div');
+    s.className = 'color-swatch' + (i===0?' active':'');
+    s.style.background = c;
+    s.onclick = () => { App.color = c; cg.querySelectorAll('.color-swatch').forEach(x=>x.classList.remove('active')); s.classList.add('active'); };
+    cg.appendChild(s);
+  });
+  $('sizeSlider').oninput = e => { App.size = +e.target.value; $('sizeValue').textContent = App.size + 'px'; };
+  document.querySelectorAll('.tool-btn').forEach(btn => {
+    btn.onclick = () => setTool(btn.dataset.tool);
+  });
+  $('fileInput').onchange = e => { if(e.target.files[0]) loadFile(e.target.files[0]); };
+  $('emptyInput').onchange = e => { if(e.target.files[0]) loadFile(e.target.files[0]); };
+  $('imageInput').onchange = e => { if(e.target.files[0]) insertImage(e.target.files[0]); };
+  $('mergeFileInput').onchange = e => { if(e.target.files[0]) doMerge(e.target.files[0]); };
+  document.addEventListener('keydown', e => {
+    if(e.target.isContentEditable || e.target.tagName==='INPUT') return;
+    if(e.key==='v'||e.key==='V') setTool('select');
+    if(e.key==='t'||e.key==='T') setTool('text');
+    if(e.key==='e'||e.key==='E') setTool('edit');
+    if(e.ctrlKey && e.key==='s') { e.preventDefault(); exportPDF(); }
+  });
+  const eb = $('emptyBox');
+  ['dragenter','dragover','dragleave','drop'].forEach(ev => {
+    eb.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); });
+  });
+  eb.addEventListener('dragover', () => eb.classList.add('dragover'));
+  eb.addEventListener('dragleave', () => eb.classList.remove('dragover'));
+  eb.addEventListener('drop', e => {
+    eb.classList.remove('dragover');
+    const f = e.dataTransfer.files[0];
+    if(f && f.type==='application/pdf') loadFile(f);
+  });
+}
+
+// ===== LOAD PDF =====
+async function loadFile(file) {
+  $('statusText').textContent = 'Loading PDF...';
+  App.pdfBytes = await file.arrayBuffer();
+  App.pdfDoc = await PDFLib.PDFDocument.load(App.pdfBytes);
+  App.pdfJsDoc = await pdfjsLib.getDocument({data: App.pdfBytes}).promise;
+  await renderAll();
+  $('emptyState').style.display = 'none';
+  $('statusText').textContent = 'Loaded: ' + file.name + ' — ' + App.pages.length + ' pages';
+}
+
+// ===== RENDER ALL =====
+async function renderAll() {
+  $('thumbnails').innerHTML = '';
+  $('pagesStack').innerHTML = '';
+  App.pages = [];
+  const num = App.pdfJsDoc.numPages;
+  $('pageCount').textContent = num;
+
+  for(let i=1; i<=num; i++) {
+    const page = await App.pdfJsDoc.getPage(i);
+    const scale = 1.5;
+    const vp = page.getViewport({scale});
+
+    // Thumbnail
+    const thumbItem = document.createElement('div');
+    thumbItem.className = 'thumb-item' + (i===1?' active':'');
+    thumbItem.draggable = true;
+    thumbItem.dataset.idx = i-1;
+    const thumbCanvas = document.createElement('canvas');
+    const thumbScale = 0.25;
+    const thumbVp = page.getViewport({scale: thumbScale});
+    thumbCanvas.width = thumbVp.width; thumbCanvas.height = thumbVp.height;
+    await page.render({canvasContext: thumbCanvas.getContext('2d'), viewport: thumbVp}).promise;
+    const thumbNum = document.createElement('div');
+    thumbNum.className = 'thumb-num'; thumbNum.textContent = i;
+    const tActions = document.createElement('div');
+    tActions.className = 'thumb-actions';
+    tActions.innerHTML = '<button class="rotate" title="Rotate" onclick="event.stopPropagation();rotateThumb('+ (i-1) +')">↻</button><button title="Delete" onclick="event.stopPropagation();deleteThumb('+ (i-1) +')">×</button>';
+    thumbItem.appendChild(thumbCanvas);
+    thumbItem.appendChild(thumbNum);
+    thumbItem.appendChild(tActions);
+    thumbItem.onclick = () => selectPage(i-1);
+    thumbItem.ondragstart = e => { e.dataTransfer.setData('text/plain', i-1); thumbItem.classList.add('dragging'); };
+    thumbItem.ondragend = () => thumbItem.classList.remove('dragging');
+    thumbItem.ondragover = e => e.preventDefault();
+    thumbItem.ondrop = e => {
+      e.preventDefault();
+      const from = +e.dataTransfer.getData('text/plain');
+      const to = i-1;
+      if(from!==to) reorderPages(from, to);
+    };
+    $('thumbnails').appendChild(thumbItem);
+
+    // Main view
+    const wrapper = document.createElement('div');
+    wrapper.className = 'page-wrapper';
+    wrapper.id = 'page-wrapper-' + (i-1);
+    const view = document.createElement('div');
+    view.className = 'page-view';
+    view.style.width = (vp.width * App.zoom) + 'px';
+    view.style.height = (vp.height * App.zoom) + 'px';
+    const base = document.createElement('canvas');
+    base.className = 'base';
+    base.width = vp.width; base.height = vp.height;
+    base.style.width = '100%'; base.style.height = '100%';
+    await page.render({canvasContext: base.getContext('2d'), viewport: vp}).promise;
+
+    // Text layer
+    const textLayer = document.createElement('div');
+    textLayer.className = 'text-layer';
+    textLayer.style.width = '100%'; textLayer.style.height = '100%';
+    const textContent = await page.getTextContent();
+    textContent.items.forEach(item => {
+      const style = item.transform;
+      const fontSize = Math.hypot(style[0], style[1]);
+      const angle = Math.atan2(style[1], style[0]);
+      const span = document.createElement('span');
+      span.className = 'text-item';
+      span.textContent = item.str;
+      span.style.left = style[4] + 'px';
+      span.style.top = (style[5] - fontSize) + 'px';
+      span.style.fontSize = fontSize + 'px';
+      span.style.transform = 'rotate(' + angle + 'rad)';
+      span.dataset.text = item.str;
+      span.onmousedown = e => {
+        if(App.tool==='edit') { e.stopPropagation(); editText(span, i-1); }
+      };
+      textLayer.appendChild(span);
+    });
+
+    // Overlay canvas for drawing
+    const overlay = document.createElement('canvas');
+    overlay.className = 'overlay-canvas';
+    overlay.width = vp.width; overlay.height = vp.height;
+    overlay.style.width = '100%'; overlay.style.height = '100%';
+
+    // Form fields layer
+    const formLayer = document.createElement('div');
+    formLayer.style.position = 'absolute'; formLayer.style.inset = '0'; formLayer.style.zIndex = '14';
+    try {
+      const ann = await page.getAnnotations();
+      ann.forEach(a => {
+        if(a.subtype === 'Widget') {
+          const rect = a.rect;
+          const x = rect[0], y = vp.height - rect[3];
+          const w = rect[2]-rect[0], h = rect[3]-rect[1];
+          if(a.fieldType === 'Tx') {
+            const inp = document.createElement('input');
+            inp.className = 'form-field'; inp.type = 'text';
+            inp.style.left = x+'px'; inp.style.top = y+'px';
+            inp.style.width = w+'px'; inp.style.height = h+'px';
+            inp.value = a.fieldValue || '';
+            inp.dataset.fieldName = a.fieldName;
+            formLayer.appendChild(inp);
+          } else if(a.fieldType === 'Btn' && a.checkBox) {
+            const cb = document.createElement('input');
+            cb.className = 'form-checkbox'; cb.type = 'checkbox';
+            cb.style.left = x+'px'; cb.style.top = y+'px';
+            cb.checked = a.fieldValue === a.exportValues[0];
+            cb.dataset.fieldName = a.fieldName;
+            formLayer.appendChild(cb);
+          }
+        }
+      });
+    } catch(e) {}
+
+    view.appendChild(base);
+    view.appendChild(textLayer);
+    view.appendChild(overlay);
+    view.appendChild(formLayer);
+    wrapper.appendChild(view);
+    $('pagesStack').appendChild(wrapper);
+
+    setupPageInteractions(view, overlay, i-1, vp.width, vp.height);
+
+    App.pages.push({
+      id: i-1, index: i-1, width: vp.width, height: vp.height, scale,
+      rotation: 0, deleted: false,
+      viewEl: view, wrapperEl: wrapper, thumbEl: thumbItem,
+      annotations: [], textItems: textContent.items, images: [], formLayer
+    });
+  }
+}
+
+// ===== PAGE INTERACTIONS =====
+function setupPageInteractions(view, overlay, pageIdx, w, h) {
+  const ctx = overlay.getContext('2d');
+  let startX, startY, isDown = false;
+  let currentAnn = null;
+
+  overlay.addEventListener('mousedown', e => {
+    const rect = overlay.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (w / rect.width);
+    const y = (e.clientY - rect.top) * (h / rect.height);
+    if(App.tool==='draw') {
+      isDown = true; App.isDrawing = true;
+      ctx.beginPath(); ctx.moveTo(x,y); startX=x; startY=y;
+    } else if(App.tool==='highlight' || App.tool==='underline' || App.tool==='strikeout' || App.tool==='whiteout') {
+      isDown = true; App.isDrawing = true; startX=x; startY=y;
+      currentAnn = document.createElement('div');
+      currentAnn.className = 'ann-box ann-' + (App.tool==='whiteout'?'whiteout':App.tool);
+      currentAnn.style.left = x+'px'; currentAnn.style.top = y+'px';
+      view.appendChild(currentAnn);
+    } else if(App.tool==='text') {
+      addTextBox(view, x, y, pageIdx);
+      setTool('select');
+    } else if(App.tool==='image') {
+      App.imageX = x; App.imageY = y; App.imagePage = pageIdx;
+      $('imageInput').click();
+    } else if(App.tool==='signature') {
+      App.sigX = x; App.sigY = y; App.sigPage = pageIdx;
+      openSignature();
+    }
+  });
+
+  overlay.addEventListener('mousemove', e => {
+    if(!isDown) return;
+    const rect = overlay.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (w / rect.width);
+    const y = (e.clientY - rect.top) * (h / rect.height);
+    if(App.tool==='draw') {
+      ctx.strokeStyle = App.color; ctx.lineWidth = App.size;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.lineTo(x,y); ctx.stroke();
+    } else if(currentAnn) {
+      const left = Math.min(startX, x);
+      const top = Math.min(startY, y);
+      currentAnn.style.left = left + 'px';
+      currentAnn.style.top = top + 'px';
+      currentAnn.style.width = Math.abs(x - startX) + 'px';
+      currentAnn.style.height = Math.abs(y - startY) + 'px';
+    }
+  });
+
+  const stop = () => {
+    if(!isDown) return;
+    isDown = false; App.isDrawing = false;
+    if(currentAnn) {
+      App.pages[pageIdx].annotations.push({
+        type: App.tool==='whiteout'?'whiteout':App.tool,
+        el: currentAnn, x: parseFloat(currentAnn.style.left), y: parseFloat(currentAnn.style.top),
+        width: parseFloat(currentAnn.style.width)||0, height: parseFloat(currentAnn.style.height)||0,
+        color: App.color
+      });
+      currentAnn = null;
+    }
+  };
+  overlay.addEventListener('mouseup', stop);
+  overlay.addEventListener('mouseleave', stop);
+}
+
+// ===== TOOLS =====
+function setTool(tool) {
+  App.tool = tool;
+  document.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('active', b.dataset.tool===tool));
+  const names = {select:'Select',text:'Add Text',edit:'Edit Text',highlight:'Highlight',underline:'Underline',strikeout:'Strikeout',draw:'Draw',whiteout:'Whiteout',image:'Image',signature:'Signature'};
+  $('toolName').textContent = names[tool] || tool;
+  document.body.style.cursor = tool==='draw'?'crosshair':tool==='text'?'text':'default';
+}
+
+function addTextBox(view, x, y, pageIdx) {
+  const div = document.createElement('div');
+  div.contentEditable = true;
+  div.className = 'edit-input';
+  div.style.left = x+'px'; div.style.top = y+'px';
+  div.style.color = App.color;
+  div.style.fontSize = (App.size * 3 + 8) + 'px';
+  div.textContent = 'New text';
+  div.onfocus = () => { if(div.textContent==='New text') div.textContent=''; };
+  view.appendChild(div);
+  div.focus();
+  App.pages[pageIdx].annotations.push({type:'text',el:div,x,y,color:App.color,size:App.size});
+}
+
+function editText(span, pageIdx) {
+  if(span.classList.contains('editing')) return;
+  span.contentEditable = true;
+  span.classList.add('editing');
+  span.focus();
+  const old = span.textContent;
+  span.onblur = () => {
+    span.classList.remove('editing');
+    span.contentEditable = false;
+    if(span.textContent !== old) {
+      App.pages[pageIdx].annotations.push({type:'edit-text',el:span,original:old,newText:span.textContent});
+    }
+  };
+}
+
+function insertImage(file) {
+  if(!file || App.imagePage===null) return;
+  const url = URL.createObjectURL(file);
+  const img = document.createElement('img');
+  img.src = url;
+  const el = document.createElement('div');
+  el.className = 'ann-image';
+  el.style.left = App.imageX+'px'; el.style.top = App.imageY+'px';
+  el.appendChild(img);
+  App.pages[App.imagePage].viewEl.appendChild(el);
+  img.onload = () => {
+    App.pages[App.imagePage].images.push({el,src:url,x:App.imageX,y:App.imageY,w:img.width,h:img.height});
+  };
+}
+
+// ===== SIGNATURE =====
+function openSignature() {
+  $('sigModal').style.display = 'flex';
+  const c = $('sigCanvas');
+  c.width = c.offsetWidth; c.height = c.offsetHeight;
+  const ctx = c.getContext('2d');
+  let drawing = false;
+  c.onmousedown = e => { drawing = true; ctx.beginPath(); ctx.moveTo(e.offsetX,e.offsetY); };
+  c.onmousemove = e => { if(!drawing) return; ctx.strokeStyle='#000'; ctx.lineWidth=2; ctx.lineCap='round'; ctx.lineTo(e.offsetX,e.offsetY); ctx.stroke(); };
+  const stop = () => drawing = false;
+  c.onmouseup = stop; c.onmouseleave = stop;
+}
+function clearSignature() { const c=$('sigCanvas'); c.getContext('2d').clearRect(0,0,c.width,c.height); }
+function closeSignature() { $('sigModal').style.display = 'none'; }
+function saveSignature() {
+  const c = $('sigCanvas');
+  if(!c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v>0)) return;
+  const url = c.toDataURL('image/png');
+  closeSignature();
+  const el = document.createElement('div');
+  el.className = 'ann-signature';
+  el.style.left = App.sigX+'px'; el.style.top = App.sigY+'px';
+  const img = document.createElement('img');
+  img.src = url; img.style.maxWidth = '220px';
+  el.appendChild(img);
+  App.pages[App.sigPage].viewEl.appendChild(el);
+  App.pages[App.sigPage].images.push({el,src:url,x:App.sigX,y:App.sigY,w:220,h:80,isSig:true});
+}
+
+// ===== PAGE OPS =====
+function selectPage(idx) {
+  App.selectedPage = idx;
+  App.pages.forEach((p,i) => p.thumbEl.classList.toggle('active', i===idx));
+  const el = $('page-wrapper-'+idx);
+  if(el) el.scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function rotateThumb(idx) {
+  const p = App.pages[idx];
+  p.rotation = (p.rotation + 90) % 360;
+  p.viewEl.querySelector('canvas.base').style.transform = 'rotate(' + p.rotation + 'deg)';
+}
+
+function deleteThumb(idx) {
+  if(App.pages.length <= 1) { alert('Cannot delete the only page'); return; }
+  App.pages[idx].deleted = true;
+  App.pages[idx].wrapperEl.style.display = 'none';
+  App.pages[idx].thumbEl.style.display = 'none';
+  updatePageCount();
+}
+
+function reorderPages(from, to) {
+  const item = App.pages.splice(from, 1)[0];
+  App.pages.splice(to, 0, item);
+  const thumbs = $('thumbnails');
+  const stack = $('pagesStack');
+  thumbs.innerHTML = ''; stack.innerHTML = '';
+  App.pages.forEach((p,i) => {
+    p.id = i; p.index = i;
+    p.thumbEl.dataset.idx = i;
+    p.thumbEl.querySelector('.thumb-num').textContent = (i+1);
+    p.wrapperEl.id = 'page-wrapper-' + i;
+    thumbs.appendChild(p.thumbEl);
+    stack.appendChild(p.wrapperEl);
+  });
+  updatePageCount();
+}
+
+function updatePageCount() {
+  const visible = App.pages.filter(p => !p.deleted).length;
+  $('pageCount').textContent = visible;
+}
+
+function addBlankPage() {
+  if(!App.pdfDoc) return;
+  App.pdfDoc.addPage();
+  // Simplified: reload
+  alert('Blank page added. Click Save to see it, or reload the file.');
+}
+
+function mergePDF() {
+  if(!App.pdfDoc) return;
+  $('mergeFileInput').click();
+}
+async function doMerge(file) {
+  const bytes = await file.arrayBuffer();
+  const m = await PDFLib.PDFDocument.load(bytes);
+  const copied = await App.pdfDoc.copyPages(m, m.getPageIndices());
+  copied.forEach(p => App.pdfDoc.addPage(p));
+  App.pdfBytes = await App.pdfDoc.save();
+  App.pdfJsDoc = await pdfjsLib.getDocument({data: App.pdfBytes}).promise;
+  await renderAll();
+  $('statusText').textContent = 'Merged PDF — ' + App.pages.length + ' pages';
+}
+
+// ===== ZOOM =====
+function changeZoom(delta) {
+  App.zoom = Math.max(0.3, Math.min(3.0, App.zoom + delta));
+  applyZoom();
+}
+function fitZoom() {
+  const ma = $('mainArea');
+  if(!App.pages.length) return;
+  App.zoom = (ma.clientWidth - 80) / App.pages[0].width;
+  applyZoom();
+}
+function applyZoom() {
+  App.pages.forEach(p => {
+    p.viewEl.style.width = (p.width * App.zoom) + 'px';
+    p.viewEl.style.height = (p.height * App.zoom) + 'px';
+  });
+  $('zoomText').textContent = Math.round(App.zoom*100) + '%';
+  $('zoomDisplay').textContent = Math.round(App.zoom*100) + '%';
+}
+
+// ===== EXPORT =====
+async function exportPDF() {
+  if(!App.pdfDoc) return;
+  $('statusText').textContent = 'Exporting PDF...';
+  const newDoc = await PDFLib.PDFDocument.load(App.pdfBytes);
+
+  // Reorder pages in newDoc to match App.pages order
+  const orderedPages = [];
+  App.pages.forEach(p => {
+    if(!p.deleted) orderedPages.push(newDoc.getPage(p.id));
+  });
+  // pdf-lib doesn't support reordering easily; we copy pages in new order
+  const finalDoc = await PDFLib.PDFDocument.create();
+  for(const pg of orderedPages) {
+    const [copied] = await finalDoc.copyPages(newDoc, [newDoc.getPageIndex(pg)]);
+    finalDoc.addPage(copied);
+  }
+
+  // Apply annotations to each page
+  let docIdx = 0;
+  for(let i=0; i<App.pages.length; i++) {
+    if(App.pages[i].deleted) continue;
+    const p = App.pages[i];
+    const page = finalDoc.getPage(docIdx);
+    const {width, height} = page.getSize();
+    const sx = width / p.width;
+    const sy = height / p.height;
+
+    // Rotation
+    if(p.rotation) page.setRotation(PDFLib.degrees(p.rotation));
+
+    // Text annotations
+    p.annotations.forEach(a => {
+      if(a.type==='text' && a.el.textContent && a.el.textContent!=='New text') {
+        const fs = parseInt(a.el.style.fontSize) || 14;
+        const c = parseColor(a.el.style.color || '#000');
+        page.drawText(a.el.textContent, {
+          x: a.el.offsetLeft * sx,
+          y: height - (a.el.offsetTop + fs) * sy,
+          size: fs * sy,
+          color: PDFLib.rgb(c.r/255, c.g/255, c.b/255)
+        });
+      }
+      if(a.type==='highlight') {
+        page.drawRectangle({
+          x: a.x * sx, y: height - (a.y + a.height) * sy,
+          width: a.width * sx, height: a.height * sy,
+          color: PDFLib.rgb(1, 0.8, 0), opacity: 0.4
+        });
+      }
+      if(a.type==='underline') {
+        page.drawLine({
+          start: {x: a.x * sx, y: height - (a.y + a.height - 2) * sy},
+          end: {x: (a.x + a.width) * sx, y: height - (a.y + a.height - 2) * sy},
+          thickness: 2, color: PDFLib.rgb(0.31, 0.27, 0.9)
+        });
+      }
+      if(a.type==='strikeout') {
+        const midY = height - (a.y + a.height/2) * sy;
+        page.drawLine({
+          start: {x: a.x * sx, y: midY},
+          end: {x: (a.x + a.width) * sx, y: midY},
+          thickness: 2, color: PDFLib.rgb(0.93, 0.26, 0.26)
+        });
+      }
+      if(a.type==='whiteout') {
+        page.drawRectangle({
+          x: a.x * sx, y: height - (a.y + a.height) * sy,
+          width: a.width * sx, height: a.height * sy,
+          color: PDFLib.rgb(1,1,1), opacity: 1
+        });
+      }
+    });
+
+    // Images & signatures
+    for(const img of p.images) {
+      if(img.src.startsWith('data:')) {
+        const bytes = dataURLToBytes(img.src);
+        const embed = img.src.includes('image/png') ? await finalDoc.embedPng(bytes) : await finalDoc.embedJpg(bytes);
+        const elH = img.el.offsetHeight || img.h || 100;
+        page.drawImage(embed, {
+          x: img.x * sx,
+          y: height - (img.y + elH) * sy,
+          width: (img.el.offsetWidth || img.w || 200) * sx,
+          height: elH * sy
+        });
+      }
+    }
+
+    // Form fields
+    const formInputs = p.formLayer.querySelectorAll('.form-field');
+    formInputs.forEach(inp => {
+      if(inp.dataset.fieldName) {
+        const form = finalDoc.getForm();
+        try {
+          const field = form.getTextField(inp.dataset.fieldName);
+          if(field) field.setText(inp.value);
+        } catch(e) {}
+      }
+    });
+    const checkboxes = p.formLayer.querySelectorAll('.form-checkbox');
+    checkboxes.forEach(cb => {
+      if(cb.dataset.fieldName) {
+        const form = finalDoc.getForm();
+        try {
+          const field = form.getCheckBox(cb.dataset.fieldName);
+          if(field) cb.checked ? field.check() : field.uncheck();
+        } catch(e) {}
+      }
+    });
+
+    // Drawing overlay
+    const overlayData = p.overlay.toDataURL('image/png');
+    const overlayBytes = dataURLToBytes(overlayData);
+    const overlayImg = await finalDoc.embedPng(overlayBytes);
+    page.drawImage(overlayImg, {x:0, y:0, width: width, height: height});
+
+    docIdx++;
+  }
+
+  const saved = await finalDoc.save();
+  const blob = new Blob([saved], {type:'application/pdf'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'pdf-forge-pro-edited.pdf'; a.click();
+  URL.revokeObjectURL(url);
+  $('statusText').textContent = 'PDF saved successfully!';
+}
+
+function parseColor(str) {
+  if(str.startsWith('rgb')) {
+    const m = str.match(/\d+/g);
+    return {r:+m[0], g:+m[1], b:+m[2]};
+  }
+  const hex = str.replace('#','');
+  return {
+    r: parseInt(hex.substr(0,2),16),
+    g: parseInt(hex.substr(2,2),16),
+    b: parseInt(hex.substr(4,2),16)
+  };
+}
+
+function dataURLToBytes(dataURL) {
+  const arr = dataURL.split(',');
+  const bstr = atob(arr[1]);
+  let n = bstr.length, u8arr = new Uint8Array(n);
+  while(n--) u8arr[n] = bstr.charCodeAt(n);
+  return u8arr;
+}
+
+// Start
+init();
+</script>
+</body>
+</html>
