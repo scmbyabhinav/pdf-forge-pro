@@ -1,0 +1,26 @@
+name: Toolora CI
+
+on:
+  push:
+    paths:
+      - "toolora/**"
+      - ".github/workflows/toolora.yml"
+  pull_request:
+    paths:
+      - "toolora/**"
+      - ".github/workflows/toolora.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: toolora
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run build
