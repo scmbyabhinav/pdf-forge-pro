@@ -18,3 +18,7 @@ See ARCHITECTURE.md, FEATURE-REGISTRY.md, MIGRATION.md and PRIVACY-REVIEW.md. Ta
 Preserve the legacy HTML editor until a replacement passes regression tests. Bundle libraries and workers locally rather than relying on runtime CDNs. Cloudflare Pages output directory: `out`.
 
 Never send document contents, filenames, extracted text or signatures to analytics. Browser memory limits mean unlimited file size or throughput cannot be promised.
+
+
+## Local vendor assets
+The production build runs `scripts/copy-vendor.mjs` to copy the pinned PDF.js 3.11.174 renderer/worker and pdf-lib 1.17.1 browser bundle from installed npm packages into `public/vendor`. The editor references only these same-origin assets; no CDN is needed at runtime. The initial page load still requires internet to fetch the site itself, but after assets are cached/downloaded, document operations run locally.
