@@ -29,7 +29,7 @@ export default function Home() {
     <main className="shell">
       <header className="topbar">
         <a className="brand" href="/" aria-label="Toolora home"><span className="brand-mark">T</span> toolora</a>
-        <nav className="top-links"><a href="#tools">All tools</a><a href="#privacy">Privacy-first</a><a className="editor-link" href="/pdf-forge-pro.html">Open PDF editor ↗</a></nav>
+        <nav className="top-links"><a href="#tools">All tools</a><a href="#privacy">Privacy-first</a><a className="editor-link" href="/pdf-editor.html">Open PDF editor ↗</a></nav>
       </header>
 
       <section className="hero">
@@ -57,8 +57,8 @@ export default function Home() {
       </section>
 
       <section className="editor-banner" id="roadmap">
-        <div><div className="eyebrow">THE TOOLORA EDITOR</div><h2>More than a PDF viewer.</h2><p>Keep using the existing PDF Forge Pro editor while Toolora’s full workspace evolves around it.</p></div>
-        <a href="/pdf-forge-pro.html">Open editor <span>↗</span></a>
+        <div><div className="eyebrow">THE TOOLORA EDITOR</div><h2>More than a PDF viewer.</h2><p>Keep using the existing Toolora editor while Toolora’s full workspace evolves around it.</p></div>
+        <a href="/pdf-editor.html">Open editor <span>↗</span></a>
       </section>
 
       <footer id="privacy"><div className="brand"><span className="brand-mark">T</span> toolora</div><p>Local-first document tools. No uploads for browser-side operations.</p><span className="footer-note">Tool availability and file-size limits depend on the tool and your device.</span></footer>
