@@ -11,10 +11,10 @@ export type Tool = {
 };
 
 export const tools: Tool[] = [
-  { slug: "merge-pdf", name: "Merge PDF", description: "Combine multiple PDF files into one document.", category: "PDF essentials", icon: "merge", status: "legacy", href: "/pdf-editor.html" },
-  { slug: "split-pdf", name: "Split PDF", description: "Extract selected pages or divide a document into files.", category: "PDF essentials", icon: "split", status: "planned" },
-  { slug: "rotate-pdf", name: "Rotate PDF", description: "Rotate pages and save the corrected document.", category: "PDF essentials", icon: "rotate", status: "legacy", href: "/pdf-editor.html" },
-  { slug: "organize-pdf", name: "Organize PDF", description: "Reorder, duplicate, delete and extract pages.", category: "PDF essentials", icon: "pages", status: "legacy", href: "/pdf-editor.html" },
+  { slug: "merge-pdf", name: "Merge PDF", description: "Combine multiple PDF files into one document.", category: "PDF essentials", icon: "merge", status: "available", href: "/pdf-tools/" },
+  { slug: "split-pdf", name: "Split PDF", description: "Split a document into separate files by page ranges.", category: "PDF essentials", icon: "split", status: "available", href: "/pdf-tools/" },
+  { slug: "rotate-pdf", name: "Rotate PDF", description: "Rotate selected pages and save the corrected document.", category: "PDF essentials", icon: "rotate", status: "available", href: "/pdf-tools/" },
+  { slug: "organize-pdf", name: "Organize PDF", description: "Reorder pages or extract selected pages.", category: "PDF essentials", icon: "pages", status: "available", href: "/pdf-tools/" },
   { slug: "compress-pdf", name: "Compress PDF", description: "Reduce file size where the document structure allows it.", category: "PDF essentials", icon: "compress", status: "research" },
   { slug: "watermark-pdf", name: "Watermark PDF", description: "Add a text or image watermark to pages.", category: "PDF essentials", icon: "stamp", status: "planned" },
   { slug: "page-numbers", name: "Page numbers", description: "Add page numbers, headers and footers.", category: "PDF essentials", icon: "hash", status: "planned" },
