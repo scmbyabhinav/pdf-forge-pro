@@ -22,3 +22,6 @@ Never send document contents, filenames, extracted text or signatures to analyti
 
 ## Local vendor assets
 The production build runs `scripts/copy-vendor.mjs` to copy the pinned PDF.js 3.11.174 renderer/worker and pdf-lib 1.17.1 browser bundle from installed npm packages into `public/vendor`. The editor references only these same-origin assets; no CDN is needed at runtime. The initial page load still requires internet to fetch the site itself, but after assets are cached/downloaded, document operations run locally.
+
+## Browser PDF engine module
+`src/engines/pdf/operations.ts` now provides browser-side merge, split, extract, rotate and reorder functions using pdf-lib. The shared page-range parser is validated by Node's built-in test runner. These functions are engine primitives; the next UI step is to wire them to tool-specific routes and add PDF fixture-based export tests.
