@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PDFDocument } from "pdf-lib";
 import {
   addPageNumbers,
@@ -53,11 +53,51 @@ export default function PdfToolsPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [dragging, setDragging] = useState(false);
+  const [previews, setPreviews] = useState<{ page: number; image: string }[]>([]);
+  const [previewMessage, setPreviewMessage] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   const totalPages = useMemo(() => pageCounts.reduce((sum, count) => sum + count, 0), [pageCounts]);
   const needsSelection = !["merge", "reorder"].includes(action);
 
+  useEffect(() => {
+    let cancelled = false;
+    setPreviews([]);
+    setPreviewMessage("");
+    const file = files[0];
+    if (!file) return;
+    async function renderPreviews() {
+      try {
+        const pdfjs = await import("pdfjs-dist/legacy/build/pdf");
+        pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.js";
+        const document = await pdfjs.getDocument({ data: new Uint8Array(await file!.arrayBuffer()) }).promise;
+        const results: { page: number; image: string }[] = [];
+        const limit = Math.min(document.numPages, 12);
+        for (let pageNumber = 1; pageNumber <= limit; pageNumber += 1) {
+          if (cancelled) return;
+          const page = await document.getPage(pageNumber);
+          const viewport = page.getViewport({ scale: 0.34 });
+          const canvas = window.document.createElement("canvas");
+          canvas.width = Math.ceil(viewport.width);
+          canvas.height = Math.ceil(viewport.height);
+          const context = canvas.getContext("2d");
+          if (!context) continue;
+          await page.render({ canvasContext: context, viewport }).promise;
+          results.push({ page: pageNumber, image: canvas.toDataURL("image/jpeg", 0.78) });
+          page.cleanup();
+        }
+        if (!cancelled) {
+          setPreviews(results);
+          setPreviewMessage(document.numPages > limit ? "Showing first " + limit + " of " + document.numPages + " pages." : "");
+        }
+        await document.destroy();
+      } catch {
+        if (!cancelled) setPreviewMessage("Preview unavailable for this PDF. You can still try processing it.");
+      }
+    }
+    void renderPreviews();
+    return () => { cancelled = true; };
+  }, [files]);
   async function addFiles(incoming: File[]) {
     const pdfs = incoming.filter((file) => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"));
     if (!pdfs.length) { setMessage("Please choose PDF files."); return; }
@@ -156,6 +196,13 @@ export default function PdfToolsPage() {
             </div>}
             <div style={{ display: "flex", gap: 8, alignItems: "center", color: "#718078", fontSize: 11, marginTop: 17 }}><span style={{ color: "#176b50" }}>▣</span> Files are processed locally in your browser and are not uploaded.
             </div>
+            {files.length > 0 && <div style={{ marginTop: 22, borderTop: "1px solid #edf1ee", paddingTop: 17 }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 11 }}><strong style={{ fontSize: 13 }}>Page preview</strong><span style={{ color: "#8a968f", fontSize: 10 }}>First PDF</span></div>
+              {previews.length > 0 ? <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(86px,1fr))", gap: 9 }}>
+                {previews.map((preview) => <div key={preview.page} style={{ border: "1px solid #e5ebe7", borderRadius: 7, background: "#f7f9f7", padding: 6, textAlign: "center" }}><img src={preview.image} alt={"Page " + preview.page + " preview"} style={{ width: "100%", height: 112, objectFit: "contain", background: "#fff", borderRadius: 3 }} /><span style={{ display: "block", fontSize: 10, color: "#718078", marginTop: 5 }}>Page {preview.page}</span></div>)}
+              </div> : <p style={{ color: "#849188", fontSize: 11, margin: 0 }}>{previewMessage || "Preparing page thumbnails…"}</p>}
+              {previewMessage && previews.length > 0 && <p style={{ color: "#849188", fontSize: 10, margin: "8px 0 0" }}>{previewMessage}</p>}
+            </div>}
           </section>
 
           <section style={{ background: "#fff", border: "1px solid #e3eae5", borderRadius: 16, padding: 22 }}>
