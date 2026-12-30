@@ -123,6 +123,16 @@ export default function PdfToolsPage() {
     setPageCounts(pageCounts.filter((_, i) => i !== index));
     setMessage("");
   }
+  function moveFile(index: number, direction: -1 | 1) {
+    const target = index + direction;
+    if (target < 0 || target >= files.length) return;
+    const nextFiles = [...files];
+    const nextCounts = [...pageCounts];
+    [nextFiles[index], nextFiles[target]] = [nextFiles[target], nextFiles[index]];
+    [nextCounts[index], nextCounts[target]] = [nextCounts[target], nextCounts[index]];
+    setFiles(nextFiles);
+    setPageCounts(nextCounts);
+  }
 
   async function run() {
     setMessage("");
@@ -191,7 +201,8 @@ export default function PdfToolsPage() {
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#68766f", marginBottom: 8 }}><strong style={{ color: "#26342d" }}>Selected files ({files.length})</strong><span>{totalPages ? `${totalPages} pages total` : ""}</span></div>
               {files.map((file, index) => <div key={`${file.name}-${index}`} style={{ display: "flex", alignItems: "center", gap: 11, padding: "11px 12px", border: "1px solid #e8eee9", borderRadius: 9, marginTop: 7 }}>
                 <span style={{ fontSize: 21, color: "#c75b50" }}>▤</span><div style={{ minWidth: 0, flex: 1 }}><div style={{ fontSize: 13, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{file.name}</div><div style={{ color: "#859189", fontSize: 11, marginTop: 3 }}>{formatSize(file.size)}{pageCounts[index] ? ` · ${pageCounts[index]} pages` : ""}</div></div>
-                <button type="button" onClick={() => removeFile(index)} aria-label={`Remove ${file.name}`} style={{ border: 0, background: "transparent", color: "#8b9690", fontSize: 20, cursor: "pointer" }}>×</button>
+                {action === "merge" && <div style={{ display: "flex", gap: 2 }}><button type="button" onClick={() => moveFile(index, -1)} disabled={index === 0} aria-label="Move file up" style={{ border: 0, background: "transparent", color: index === 0 ? "#cbd4ce" : "#62766a", cursor: index === 0 ? "default" : "pointer" }}>↑</button><button type="button" onClick={() => moveFile(index, 1)} disabled={index === files.length - 1} aria-label="Move file down" style={{ border: 0, background: "transparent", color: index === files.length - 1 ? "#cbd4ce" : "#62766a", cursor: index === files.length - 1 ? "default" : "pointer" }}>↓</button></div>}
+                <button type="button" onClick={() => removeFile(index)} aria-label="Remove file" style={{ border: 0, background: "transparent", color: "#8b9690", fontSize: 20, cursor: "pointer" }}>×</button>
               </div>)}
             </div>}
             <div style={{ display: "flex", gap: 8, alignItems: "center", color: "#718078", fontSize: 11, marginTop: 17 }}><span style={{ color: "#176b50" }}>▣</span> Files are processed locally in your browser and are not uploaded.
