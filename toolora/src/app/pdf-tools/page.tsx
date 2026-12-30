@@ -1,122 +1,190 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { PDFDocument } from "pdf-lib";
 import {
+  addPageNumbers,
+  cropPdfPages,
   extractPdfPages,
   mergePdfs,
   reorderPdfPages,
   rotatePdfPages,
   splitPdf,
+  watermarkPdf,
 } from "@/engines/pdf/operations";
 
-type Action = "merge" | "extract" | "split" | "rotate" | "reorder" | "watermark" | "numbers" | "crop";
+type Action = "merge" | "split" | "extract" | "rotate" | "reorder" | "crop" | "watermark" | "numbers";
+const tools: { id: Action; title: string; detail: string; symbol: string }[] = [
+  { id: "merge", title: "Merge", detail: "Combine PDFs in your chosen order", symbol: "＋" },
+  { id: "split", title: "Split", detail: "Create separate PDFs from ranges", symbol: "↗" },
+  { id: "extract", title: "Extract pages", detail: "Save selected pages as a new PDF", symbol: "▤" },
+  { id: "rotate", title: "Rotate", detail: "Turn selected pages", symbol: "↻" },
+  { id: "reorder", title: "Reorder", detail: "Change the page sequence", symbol: "⇅" },
+  { id: "crop", title: "Crop", detail: "Set a custom page boundary", symbol: "⌗" },
+  { id: "watermark", title: "Watermark", detail: "Stamp text onto selected pages", symbol: "◈" },
+  { id: "numbers", title: "Page numbers", detail: "Add sequential page numbers", symbol: "#" },
+];
 
 function savePdf(bytes: Uint8Array, filename: string) {
-  const copy = new Uint8Array(bytes);
-  const blob = new Blob([copy.buffer], { type: "application/pdf" });
+  const blob = new Blob([new Uint8Array(bytes).buffer], { type: "application/pdf" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;
   link.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function formatSize(bytes: number) {
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 export default function PdfToolsPage() {
   const [action, setAction] = useState<Action>("merge");
   const [files, setFiles] = useState<File[]>([]);
+  const [pageCounts, setPageCounts] = useState<number[]>([]);
   const [selection, setSelection] = useState("1-3");
   const [rotation, setRotation] = useState<90 | 180 | 270>(90);
-  const [order, setOrder] = useState("3,1,2");\n  const [watermark, setWatermark] = useState("TOOLORA");\n  const [startAt, setStartAt] = useState("1");\n  const [cropBox, setCropBox] = useState({ x: "0", y: "0", width: "500", height: "700" });
+  const [order, setOrder] = useState("3, 1, 2");
+  const [watermark, setWatermark] = useState("TOOLORA");
+  const [startAt, setStartAt] = useState("1");
+  const [cropBox, setCropBox] = useState({ x: "0", y: "0", width: "500", height: "700" });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  async function run() {
-    setMessage("");
-    if (!files.length) {
-      setMessage("Choose at least one PDF file first.");
-      return;
-    }
-    setBusy(true);
+  const totalPages = useMemo(() => pageCounts.reduce((sum, count) => sum + count, 0), [pageCounts]);
+  const needsSelection = !["merge", "reorder"].includes(action);
+
+  async function addFiles(incoming: File[]) {
+    const pdfs = incoming.filter((file) => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"));
+    if (!pdfs.length) { setMessage("Please choose PDF files."); return; }
+    const next = action === "merge" ? [...files, ...pdfs] : [pdfs[pdfs.length - 1]];
+    setFiles(next);
+    setMessage("Reading PDF details…");
     try {
-      if (action === "merge") {
-        if (files.length < 2) throw new Error("Choose at least two PDFs to merge.");
-        savePdf(await mergePdfs(files), "toolora-merged.pdf");
-        setMessage("Your merged PDF is ready.");
-      } else {
-        if (files.length !== 1) throw new Error("Choose exactly one PDF for this operation.");
-        const file = files[0];
-        if (action === "extract") {
-          savePdf(await extractPdfPages(file, selection), "toolora-extracted.pdf");
-          setMessage("Your extracted pages are ready.");
-        } else if (action === "split") {
-          const outputs = await splitPdf(file, selection.split(";").map((part) => part.trim()).filter(Boolean));
-          outputs.forEach((bytes, index) => savePdf(bytes, `toolora-part-${index + 1}.pdf`));
-          setMessage(`${outputs.length} PDF part(s) created.`);
-        } else if (action === "rotate") {
-          savePdf(await rotatePdfPages(file, selection, rotation), "toolora-rotated.pdf");
-          setMessage("Your rotated PDF is ready.");
-        } else {
-          const pageOrder = order.split(",").map((part) => Number(part.trim()));
-          savePdf(await reorderPdfPages(file, pageOrder), "toolora-reordered.pdf");
-          setMessage("Your reordered PDF is ready.");
-        }
-      }
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Something went wrong while processing the PDF.");
-    } finally {
-      setBusy(false);
+      const counts = await Promise.all(next.map(async (file) => {
+        const doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+        return doc.getPageCount();
+      }));
+      setPageCounts(counts);
+      setMessage("");
+    } catch {
+      setPageCounts([]);
+      setMessage("One file could not be read. It may be password-protected or damaged.");
     }
   }
 
-  const needsSelection = action !== "merge" && action !== "reorder";
+  function removeFile(index: number) {
+    const next = files.filter((_, i) => i !== index);
+    setFiles(next);
+    setPageCounts(pageCounts.filter((_, i) => i !== index));
+    setMessage("");
+  }
+
+  async function run() {
+    setMessage("");
+    if (!files.length) { setMessage("Add a PDF to get started."); return; }
+    setBusy(true);
+    try {
+      if (action === "merge") {
+        if (files.length < 2) throw new Error("Add at least two PDFs to merge.");
+        savePdf(await mergePdfs(files), "toolora-merged.pdf");
+      } else {
+        if (files.length !== 1) throw new Error("This operation uses one PDF at a time.");
+        const file = files[0];
+        if (action === "extract") savePdf(await extractPdfPages(file, selection), "toolora-extracted.pdf");
+        else if (action === "split") {
+          const outputs = await splitPdf(file, selection.split(";").map((part) => part.trim()).filter(Boolean));
+          outputs.forEach((bytes, index) => savePdf(bytes, `toolora-part-${index + 1}.pdf`));
+        } else if (action === "rotate") savePdf(await rotatePdfPages(file, selection, rotation), "toolora-rotated.pdf");
+        else if (action === "reorder") {
+          const pageOrder = order.split(",").map((part) => Number(part.trim()));
+          savePdf(await reorderPdfPages(file, pageOrder), "toolora-reordered.pdf");
+        } else if (action === "watermark") savePdf(await watermarkPdf(file, selection, watermark), "toolora-watermarked.pdf");
+        else if (action === "numbers") savePdf(await addPageNumbers(file, selection, Number(startAt)), "toolora-numbered.pdf");
+        else savePdf(await cropPdfPages(file, selection, {
+          x: Number(cropBox.x), y: Number(cropBox.y), width: Number(cropBox.width), height: Number(cropBox.height),
+        }), "toolora-cropped.pdf");
+      }
+      setMessage("Done — your browser has prepared the PDF download.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "The PDF could not be processed.");
+    } finally { setBusy(false); }
+  }
+
+  const active = tools.find((tool) => tool.id === action)!;
+  const fieldStyle: React.CSSProperties = { width: "100%", padding: "12px 13px", border: "1px solid #dce5df", borderRadius: 9, background: "#fff", color: "#17211e", font: "inherit" };
+  const labelStyle: React.CSSProperties = { display: "block", fontSize: 13, fontWeight: 700, marginBottom: 8 };
 
   return (
-    <main style={{ maxWidth: 820, margin: "0 auto", padding: "48px 22px", color: "#17211e" }}>
-      <a href="/" style={{ color: "#287653", textDecoration: "none" }}>← Back to Toolora</a>
-      <h1 style={{ fontSize: 38, margin: "22px 0 8px" }}>PDF tools</h1>
-      <p style={{ color: "#66736c", lineHeight: 1.6 }}>Merge, split, extract, rotate and reorder PDFs locally in your browser. Your files are not uploaded.</p>
+    <main style={{ minHeight: "100vh", background: "#f7f9f7", color: "#17211e", fontFamily: "Inter,system-ui,sans-serif" }}>
+      <header style={{ height: 68, background: "#fff", borderBottom: "1px solid #e6ece8", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 max(22px,calc((100% - 1160px)/2))" }}>
+        <a href="/" style={{ display: "flex", gap: 9, alignItems: "center", fontWeight: 850, fontSize: 22, letterSpacing: "-1px", color: "#176b50", textDecoration: "none" }}><span style={{ background: "#176b50", color: "#fff", borderRadius: 8, padding: "3px 8px", fontSize: 17 }}>T</span>toolora</a>
+        <a href="/" style={{ color: "#627169", fontSize: 13, textDecoration: "none" }}>All tools ↗</a>
+      </header>
 
-      <section style={{ border: "1px solid #dfe7e1", borderRadius: 14, padding: 24, marginTop: 26, background: "#fff" }}>
-        <label style={{ display: "block", fontWeight: 700, marginBottom: 9 }} htmlFor="pdf-action">Choose an operation</label>
-        <select id="pdf-action" value={action} onChange={(event) => { setAction(event.target.value as Action); setMessage(""); }} style={{ width: "100%", padding: 12, border: "1px solid #ccd8d0", borderRadius: 8, background: "#fff" }}>
-          <option value="merge">Merge PDFs</option>
-          <option value="split">Split PDF by ranges</option>
-          <option value="extract">Extract selected pages</option>
-          <option value="rotate">Rotate selected pages</option>
-          <option value="reorder">Reorder all pages</option>\n          <option value="crop">Crop pages</option>\n          <option value="watermark">Add text watermark</option>\n          <option value="numbers">Add page numbers</option>
-        </select>
+      <div style={{ maxWidth: 1160, margin: "0 auto", padding: "36px 22px 70px" }}>
+        <div style={{ fontSize: 12, color: "#7b8981", marginBottom: 20 }}><a href="/" style={{ color: "inherit", textDecoration: "none" }}>Home</a> / PDF tools</div>
+        <div style={{ textAlign: "center", margin: "0 auto 30px" }}>
+          <div style={{ color: "#176b50", fontSize: 11, fontWeight: 800, letterSpacing: 1.5 }}>YOUR PDF WORKSPACE</div>
+          <h1 style={{ fontSize: "clamp(32px,5vw,46px)", letterSpacing: "-2px", margin: "10px 0 9px" }}>{active.title} PDF files</h1>
+          <p style={{ color: "#6c7974", fontSize: 14, margin: 0 }}>Simple tools. No account. Your files stay on this device.</p>
+        </div>
 
-        <label style={{ display: "block", fontWeight: 700, margin: "22px 0 9px" }} htmlFor="pdf-files">Select PDF file(s)</label>
-        <input id="pdf-files" type="file" accept="application/pdf,.pdf" multiple={action === "merge"} onChange={(event) => { setFiles(Array.from(event.target.files ?? [])); setMessage(""); }} style={{ display: "block", width: "100%" }} />
-        <p style={{ color: "#78857e", fontSize: 12, marginTop: 7 }}>{action === "merge" ? "Select two or more PDF files. Their selected order is preserved." : "Select one PDF file."}</p>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.2fr) minmax(280px,.8fr)", gap: 20, alignItems: "start" }}>
+          <section style={{ background: "#fff", border: "1px solid #e3eae5", borderRadius: 16, padding: 22, boxShadow: "0 8px 28px #17211e08" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 16 }}>
+              <h2 style={{ fontSize: 17, margin: 0 }}>1. Add your PDF files</h2>
+              <span style={{ fontSize: 11, color: "#7a8981" }}>PDF only</span>
+            </div>
+            <button type="button" onClick={() => inputRef.current?.click()} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(event) => { event.preventDefault(); setDragging(false); void addFiles(Array.from(event.dataTransfer.files)); }} style={{ width: "100%", minHeight: 190, border: `2px dashed ${dragging ? "#176b50" : "#b9d3c4"}`, borderRadius: 13, background: dragging ? "#eff8f2" : "#f8fbf9", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#176b50", padding: 18 }}>
+              <span style={{ fontSize: 38, lineHeight: 1 }}>⇧</span>
+              <strong style={{ marginTop: 12, fontSize: 16 }}>Drop PDF files here</strong>
+              <span style={{ color: "#78867e", fontSize: 12, marginTop: 6 }}>or click to browse your device</span>
+              <span style={{ background: "#176b50", color: "#fff", borderRadius: 7, padding: "9px 15px", fontSize: 12, fontWeight: 750, marginTop: 15 }}>Choose PDF files</span>
+            </button>
+            <input ref={inputRef} type="file" accept="application/pdf,.pdf" multiple={action === "merge"} onChange={(event) => { void addFiles(Array.from(event.target.files ?? [])); event.currentTarget.value = ""; }} style={{ display: "none" }} />
+            {files.length > 0 && <div style={{ marginTop: 16 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#68766f", marginBottom: 8 }}><strong style={{ color: "#26342d" }}>Selected files ({files.length})</strong><span>{totalPages ? `${totalPages} pages total` : ""}</span></div>
+              {files.map((file, index) => <div key={`${file.name}-${index}`} style={{ display: "flex", alignItems: "center", gap: 11, padding: "11px 12px", border: "1px solid #e8eee9", borderRadius: 9, marginTop: 7 }}>
+                <span style={{ fontSize: 21, color: "#c75b50" }}>▤</span><div style={{ minWidth: 0, flex: 1 }}><div style={{ fontSize: 13, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{file.name}</div><div style={{ color: "#859189", fontSize: 11, marginTop: 3 }}>{formatSize(file.size)}{pageCounts[index] ? ` · ${pageCounts[index]} pages` : ""}</div></div>
+                <button type="button" onClick={() => removeFile(index)} aria-label={`Remove ${file.name}`} style={{ border: 0, background: "transparent", color: "#8b9690", fontSize: 20, cursor: "pointer" }}>×</button>
+              </div>)}
+            </div>}
+            <div style={{ display: "flex", gap: 8, alignItems: "center", color: "#718078", fontSize: 11, marginTop: 17 }}><span style={{ color: "#176b50" }}>▣</span> Files are processed locally in your browser and are not uploaded.
+            </div>
+          </section>
 
-        {needsSelection && <div style={{ marginTop: 20 }}>
-          <label htmlFor="page-selection" style={{ display: "block", fontWeight: 700, marginBottom: 8 }}>{action === "split" ? "Ranges for separate output files" : "Pages to process"}</label>
-          <input id="page-selection" value={selection} onChange={(event) => setSelection(event.target.value)} placeholder={action === "split" ? "1-2; 3-5; 6" : "1-3, 5"} style={{ width: "100%", padding: 12, border: "1px solid #ccd8d0", borderRadius: 8 }} />
-          <p style={{ color: "#78857e", fontSize: 12, marginTop: 7 }}>{action === "split" ? "Separate each output range with a semicolon, e.g. 1-2; 3-5; 6." : "Use page numbers and ranges, e.g. 1-3, 5, 8-9."}</p>
-        </div>}
+          <section style={{ background: "#fff", border: "1px solid #e3eae5", borderRadius: 16, padding: 22 }}>
+            <h2 style={{ fontSize: 17, margin: "0 0 17px" }}>2. Settings</h2>
+            {needsSelection && <div style={{ marginBottom: 17 }}>
+              <label htmlFor="page-selection" style={labelStyle}>{action === "split" ? "Ranges for separate files" : "Pages to process"}</label>
+              <input id="page-selection" value={selection} onChange={(event) => setSelection(event.target.value)} style={fieldStyle} placeholder={action === "split" ? "1-2; 3-5; 6" : "1-3, 5, 8-9"} />
+              <p style={{ color: "#839087", fontSize: 11, lineHeight: 1.5, margin: "6px 0 0" }}>{action === "split" ? "Separate output ranges with semicolons." : "Use page numbers and ranges, for example 1-3, 5."}</p>
+            </div>}
+            {action === "rotate" && <div style={{ marginBottom: 17 }}><label style={labelStyle} htmlFor="rotation">Rotation angle</label><select id="rotation" value={rotation} onChange={(event) => setRotation(Number(event.target.value) as 90 | 180 | 270)} style={fieldStyle}><option value={90}>90° clockwise</option><option value={180}>180°</option><option value={270}>270° clockwise</option></select></div>}
+            {action === "reorder" && <div style={{ marginBottom: 17 }}><label style={labelStyle} htmlFor="page-order">New page order</label><input id="page-order" value={order} onChange={(event) => setOrder(event.target.value)} style={fieldStyle} placeholder="3, 1, 2" /><p style={{ color: "#839087", fontSize: 11 }}>List every page once, in the desired order.</p></div>}
+            {action === "watermark" && <div style={{ marginBottom: 17 }}><label style={labelStyle} htmlFor="watermark-text">Watermark text</label><input id="watermark-text" value={watermark} onChange={(event) => setWatermark(event.target.value)} style={fieldStyle} /></div>}
+            {action === "numbers" && <div style={{ marginBottom: 17 }}><label style={labelStyle} htmlFor="number-start">Start numbering at</label><input id="number-start" type="number" min="0" value={startAt} onChange={(event) => setStartAt(event.target.value)} style={fieldStyle} /></div>}
+            {action === "crop" && <div style={{ marginBottom: 17 }}><label style={labelStyle}>Crop rectangle (PDF points)</label><div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>{(["x", "y", "width", "height"] as const).map((key) => <label key={key} style={{ fontSize: 11, color: "#6d7a73" }}>{key.toUpperCase()}<input type="number" min="0" value={cropBox[key]} onChange={(event) => setCropBox((current) => ({ ...current, [key]: event.target.value }))} style={{ ...fieldStyle, marginTop: 5, padding: 10 }} /></label>)}</div><p style={{ color: "#839087", fontSize: 11 }}>Coordinates start at the bottom-left. Visual crop preview is coming later.</p></div>}
+            {action === "merge" && <p style={{ color: "#77857d", fontSize: 12, lineHeight: 1.6 }}>Add two or more PDFs. Files will be combined in the order shown on the left.</p>}
+            <button type="button" onClick={() => void run()} disabled={busy || files.length === 0} style={{ width: "100%", padding: "14px 16px", border: 0, borderRadius: 9, background: busy || !files.length ? "#a8b9ae" : "#176b50", color: "#fff", fontWeight: 800, fontSize: 14, cursor: busy || !files.length ? "not-allowed" : "pointer", marginTop: 12 }}>{busy ? "Processing your PDF…" : `Process ${active.title}`}</button>
+            {message && <p role="status" aria-live="polite" style={{ margin: "13px 0 0", fontSize: 12, lineHeight: 1.5, color: message.startsWith("Done") ? "#176b50" : "#a44238" }}>{message}</p>}
+          </section>
+        </div>
 
-        {action === "rotate" && <div style={{ marginTop: 18 }}>
-          <label htmlFor="rotation" style={{ display: "block", fontWeight: 700, marginBottom: 8 }}>Rotation</label>
-          <select id="rotation" value={rotation} onChange={(event) => setRotation(Number(event.target.value) as 90 | 180 | 270)} style={{ padding: 11, border: "1px solid #ccd8d0", borderRadius: 8 }}>
-            <option value={90}>90° clockwise</option><option value={180}>180°</option><option value={270}>270° clockwise</option>
-          </select>
-        </div>}
-
-        {action === "watermark" && <div style={{ marginTop: 18 }}>\n          <label htmlFor="watermark-text" style={{ display: "block", fontWeight: 700, marginBottom: 8 }}>Watermark text</label>\n          <input id="watermark-text" value={watermark} onChange={(event) => setWatermark(event.target.value)} style={{ width: "100%", padding: 12, border: "1px solid #ccd8d0", borderRadius: 8 }} />\n        </div>}\n        {action === "numbers" && <div style={{ marginTop: 18 }}>\n          <label htmlFor="number-start" style={{ display: "block", fontWeight: 700, marginBottom: 8 }}>Start numbering at</label>\n          <input id="number-start" type="number" min="0" value={startAt} onChange={(event) => setStartAt(event.target.value)} style={{ width: 120, padding: 12, border: "1px solid #ccd8d0", borderRadius: 8 }} />\n        </div>}\n        {action === "crop" && <div style={{ marginTop: 18 }}>\n          <p style={{ fontWeight: 700 }}>Crop rectangle (PDF points, origin at bottom-left)</p>\n          <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 10 }}>\n            {(["x", "y", "width", "height"] as const).map((key) => <label key={key} style={{ fontSize: 13 }}>{key.toUpperCase()}<input type="number" min="0" value={cropBox[key]} onChange={(event) => setCropBox((current) => ({ ...current, [key]: event.target.value }))} style={{ display: "block", width: "100%", padding: 10, marginTop: 5, border: "1px solid #ccd8d0", borderRadius: 8 }} /></label>)}\n          </div>\n          <p style={{ color: "#78857e", fontSize: 12 }}>Crop values are in PDF points (72 points = 1 inch). Preview-based visual cropping is a later improvement.</p>\n        </div>}\n        {action === "reorder" && <div style={{ marginTop: 18 }}>
-          <label htmlFor="page-order" style={{ display: "block", fontWeight: 700, marginBottom: 8 }}>New page order</label>
-          <input id="page-order" value={order} onChange={(event) => setOrder(event.target.value)} placeholder="3, 1, 2" style={{ width: "100%", padding: 12, border: "1px solid #ccd8d0", borderRadius: 8 }} />
-          <p style={{ color: "#78857e", fontSize: 12, marginTop: 7 }}>List every page exactly once, in the order you want, e.g. 3, 1, 2.</p>
-        </div>}
-
-        <button type="button" disabled={busy} onClick={run} style={{ marginTop: 24, padding: "13px 20px", border: 0, borderRadius: 8, background: busy ? "#9aaba1" : "#287653", color: "#fff", fontWeight: 700, cursor: busy ? "wait" : "pointer" }}>
-          {busy ? "Processing…" : "Process PDF"}
-        </button>
-        {message && <p role="status" aria-live="polite" style={{ marginTop: 16, color: message.includes("ready") || message.includes("created") ? "#287653" : "#a43b35" }}>{message}</p>}
-      </section>
-
-      <p style={{ color: "#78857e", fontSize: 12, lineHeight: 1.6, marginTop: 18 }}>Processing happens on this device. Very large or complex PDFs may exceed your browser's available memory. Always verify important output files before relying on them.</p>
+        <section style={{ marginTop: 28 }}>
+          <div style={{ display: "flex", alignItems: "end", justifyContent: "space-between", marginBottom: 13 }}><div><div style={{ fontSize: 10, letterSpacing: 1.4, color: "#176b50", fontWeight: 800 }}>TOOLBOX</div><h2 style={{ fontSize: 21, margin: "5px 0 0" }}>Choose another PDF tool</h2></div><span style={{ fontSize: 11, color: "#829087" }}>8 tools available</span></div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 9 }}>
+            {tools.map((tool) => <button key={tool.id} type="button" onClick={() => { setAction(tool.id); setMessage(""); if (tool.id !== "merge" && files.length > 1) { setFiles([files[0]]); setPageCounts([pageCounts[0] ?? 0]); } }} style={{ textAlign: "left", background: action === tool.id ? "#edf7f0" : "#fff", border: `1px solid ${action === tool.id ? "#8dbda0" : "#e3eae5"}`, borderRadius: 10, padding: 12, cursor: "pointer", color: "#17211e" }}><span style={{ display: "grid", placeItems: "center", width: 29, height: 29, borderRadius: 8, background: "#e6f2e9", color: "#176b50", fontWeight: 800 }}>{tool.symbol}</span><strong style={{ display: "block", fontSize: 12, marginTop: 9 }}>{tool.title}</strong><span style={{ display: "block", fontSize: 10, lineHeight: 1.45, color: "#7b8981", marginTop: 4 }}>{tool.detail}</span></button>)}
+          </div>
+        </section>
+        <p style={{ color: "#8a968f", fontSize: 11, lineHeight: 1.6, marginTop: 25, textAlign: "center" }}>Toolora processes these operations on your device. Large or complex PDFs may exceed available browser memory. Check important output files before relying on them.</p>
+      </div>
+      <style jsx>{`@media(max-width:760px){main>div>div:nth-of-type(2){grid-template-columns:1fr!important}} button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #a9d5b8;outline-offset:2px}`}</style>
     </main>
   );
 }
