@@ -9,7 +9,7 @@ import {
   splitPdf,
 } from "@/engines/pdf/operations";
 
-type Action = "merge" | "extract" | "split" | "rotate" | "reorder";
+type Action = "merge" | "extract" | "split" | "rotate" | "reorder" | "watermark" | "numbers" | "crop";
 
 function savePdf(bytes: Uint8Array, filename: string) {
   const copy = new Uint8Array(bytes);
@@ -27,7 +27,7 @@ export default function PdfToolsPage() {
   const [files, setFiles] = useState<File[]>([]);
   const [selection, setSelection] = useState("1-3");
   const [rotation, setRotation] = useState<90 | 180 | 270>(90);
-  const [order, setOrder] = useState("3,1,2");
+  const [order, setOrder] = useState("3,1,2");\n  const [watermark, setWatermark] = useState("TOOLORA");\n  const [startAt, setStartAt] = useState("1");\n  const [cropBox, setCropBox] = useState({ x: "0", y: "0", width: "500", height: "700" });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -69,7 +69,7 @@ export default function PdfToolsPage() {
     }
   }
 
-  const needsSelection = action === "extract" || action === "split" || action === "rotate";
+  const needsSelection = action !== "merge" && action !== "reorder";
 
   return (
     <main style={{ maxWidth: 820, margin: "0 auto", padding: "48px 22px", color: "#17211e" }}>
@@ -84,7 +84,7 @@ export default function PdfToolsPage() {
           <option value="split">Split PDF by ranges</option>
           <option value="extract">Extract selected pages</option>
           <option value="rotate">Rotate selected pages</option>
-          <option value="reorder">Reorder all pages</option>
+          <option value="reorder">Reorder all pages</option>\n          <option value="crop">Crop pages</option>\n          <option value="watermark">Add text watermark</option>\n          <option value="numbers">Add page numbers</option>
         </select>
 
         <label style={{ display: "block", fontWeight: 700, margin: "22px 0 9px" }} htmlFor="pdf-files">Select PDF file(s)</label>
@@ -104,7 +104,7 @@ export default function PdfToolsPage() {
           </select>
         </div>}
 
-        {action === "reorder" && <div style={{ marginTop: 18 }}>
+        {action === "watermark" && <div style={{ marginTop: 18 }}>\n          <label htmlFor="watermark-text" style={{ display: "block", fontWeight: 700, marginBottom: 8 }}>Watermark text</label>\n          <input id="watermark-text" value={watermark} onChange={(event) => setWatermark(event.target.value)} style={{ width: "100%", padding: 12, border: "1px solid #ccd8d0", borderRadius: 8 }} />\n        </div>}\n        {action === "numbers" && <div style={{ marginTop: 18 }}>\n          <label htmlFor="number-start" style={{ display: "block", fontWeight: 700, marginBottom: 8 }}>Start numbering at</label>\n          <input id="number-start" type="number" min="0" value={startAt} onChange={(event) => setStartAt(event.target.value)} style={{ width: 120, padding: 12, border: "1px solid #ccd8d0", borderRadius: 8 }} />\n        </div>}\n        {action === "crop" && <div style={{ marginTop: 18 }}>\n          <p style={{ fontWeight: 700 }}>Crop rectangle (PDF points, origin at bottom-left)</p>\n          <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 10 }}>\n            {(["x", "y", "width", "height"] as const).map((key) => <label key={key} style={{ fontSize: 13 }}>{key.toUpperCase()}<input type="number" min="0" value={cropBox[key]} onChange={(event) => setCropBox((current) => ({ ...current, [key]: event.target.value }))} style={{ display: "block", width: "100%", padding: 10, marginTop: 5, border: "1px solid #ccd8d0", borderRadius: 8 }} /></label>)}\n          </div>\n          <p style={{ color: "#78857e", fontSize: 12 }}>Crop values are in PDF points (72 points = 1 inch). Preview-based visual cropping is a later improvement.</p>\n        </div>}\n        {action === "reorder" && <div style={{ marginTop: 18 }}>
           <label htmlFor="page-order" style={{ display: "block", fontWeight: 700, marginBottom: 8 }}>New page order</label>
           <input id="page-order" value={order} onChange={(event) => setOrder(event.target.value)} placeholder="3, 1, 2" style={{ width: "100%", padding: 12, border: "1px solid #ccd8d0", borderRadius: 8 }} />
           <p style={{ color: "#78857e", fontSize: 12, marginTop: 7 }}>List every page exactly once, in the order you want, e.g. 3, 1, 2.</p>
