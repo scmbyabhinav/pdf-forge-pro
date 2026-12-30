@@ -134,7 +134,7 @@ export default function PdfToolsPage() {
           <p style={{ color: "#6c7974", fontSize: 14, margin: 0 }}>Simple tools. No account. Your files stay on this device.</p>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.2fr) minmax(280px,.8fr)", gap: 20, alignItems: "start" }}>
+        <div className="workspace-grid" style={{ display: "grid", gridTemplateColumns: "minmax(0,1.2fr) minmax(280px,.8fr)", gap: 20, alignItems: "start" }}>
           <section style={{ background: "#fff", border: "1px solid #e3eae5", borderRadius: 16, padding: 22, boxShadow: "0 8px 28px #17211e08" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 16 }}>
               <h2 style={{ fontSize: 17, margin: 0 }}>1. Add your PDF files</h2>
@@ -184,7 +184,7 @@ export default function PdfToolsPage() {
         </section>
         <p style={{ color: "#8a968f", fontSize: 11, lineHeight: 1.6, marginTop: 25, textAlign: "center" }}>Toolora processes these operations on your device. Large or complex PDFs may exceed available browser memory. Check important output files before relying on them.</p>
       </div>
-      <style jsx>{`@media(max-width:760px){main>div>div:nth-of-type(2){grid-template-columns:1fr!important}} button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #a9d5b8;outline-offset:2px}`}</style>
+      <style jsx>{`.workspace-grid{grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr)}@media(max-width:760px){.workspace-grid{grid-template-columns:1fr!important}}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #a9d5b8;outline-offset:2px}`}</style>
     </main>
   );
 }
