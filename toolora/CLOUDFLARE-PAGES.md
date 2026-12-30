@@ -1,13 +1,14 @@
 # Cloudflare Pages preview deployment
 
-This project is a static Next.js export. Deploy the existing development branch only; do not merge it into `main`.
+This project is a static Next.js export. Deploy the existing development branch as a **preview branch**; do not merge it into `main`.
 
 ## Cloudflare Pages project settings
 
 Create a Pages project using **Connect to Git** and select:
 
 - Repository: `scmbyabhinav/pdf-forge-pro`
-- Production branch: `toolora-platform-foundation` (for this preview project)
+- Production branch: `main`
+- Preview branch: `toolora-platform-foundation` (enable preview deployments for this branch)
 - Framework preset: `Next.js (Static HTML Export)` or `None` if that preset is not offered
 - Root directory: `toolora`
 - Build command: `npm run build`
@@ -18,9 +19,7 @@ Do not add secrets or API keys. PDF processing is intended to happen in the brow
 
 ## Preview and production branch safety
 
-For the first preview, set `toolora-platform-foundation` as the production branch in this dedicated Pages project. Every push to that branch should trigger a new deployment. Keep the repository's `main` branch unchanged.
-
-Cloudflare will assign a temporary `*.pages.dev` URL after the first successful deployment. Use that URL to test the homepage, `/pdf-tools/` and `/pdf-editor.html`.
+Keep `main` as the production branch. Pushes to `toolora-platform-foundation` should create preview deployments only. Cloudflare will assign a branch-specific temporary `*.pages.dev` URL after a successful deployment. Use it to test the homepage, `/pdf-tools/` and `/pdf-editor.html`.
 
 ## Before sharing the preview
 
