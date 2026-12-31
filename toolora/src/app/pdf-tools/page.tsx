@@ -63,6 +63,15 @@ export default function PdfToolsPage() {
   const needsSelection = !["merge", "reorder"].includes(action);
 
   useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("tool");
+    const routeActions: Record<string, Action> = {
+      merge: "merge", split: "split", rotate: "rotate", reorder: "reorder",
+      watermark: "watermark", numbers: "numbers", image: "image", extract: "extract", crop: "crop",
+    };
+    if (requested && routeActions[requested]) setAction(routeActions[requested]);
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     setPreviews([]);
     setPreviewMessage("");
