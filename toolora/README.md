@@ -1,6 +1,6 @@
 # Toolora platform
 
-Evolve PDF Forge Pro into a browser-first productivity suite inspired by iLovePDF and Sejda, while retaining the existing editor.
+Evolve PDF Forge Pro into a browser-first document productivity suite with an original Toolora identity.
 
 ## Principles
 - Browser-side processing by default; no document upload backend.
@@ -15,7 +15,7 @@ The current app is a single vanilla-JS file, `pdf-forge-pro.html`, using PDF.js 
 ## Target architecture
 See ARCHITECTURE.md, FEATURE-REGISTRY.md, MIGRATION.md and PRIVACY-REVIEW.md. Target Next.js structure: `src/app` routes; `src/components` shell/dashboard/editor; `src/data` registry; `src/engines/pdf` and `src/engines/image`; `src/workers`; `src/lib`; `src/tests`.
 
-Preserve the legacy HTML editor until a replacement passes regression tests. Bundle libraries and workers locally rather than relying on runtime CDNs. Cloudflare Pages output directory: `out`.
+The legacy HTML editor has been temporarily retired from the public preview because it depends on the previous PDF.js classic-script API. Do not restore it until it is migrated to the secure PDF.js ES-module API and passes regression tests. Bundle libraries and workers locally rather than relying on runtime CDNs. Cloudflare Pages output directory: `out`.
 
 Never send document contents, filenames, extracted text or signatures to analytics. Browser memory limits mean unlimited file size or throughput cannot be promised.
 
