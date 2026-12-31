@@ -166,11 +166,44 @@ export default function PdfToolsPage() {
           savePdf(await reorderPdfPages(file, pageOrder), "toolora-reordered.pdf");
         } else if (action === "watermark") savePdf(await watermarkPdf(file, selection, watermark), "toolora-watermarked.pdf");
         else if (action === "numbers") savePdf(await addPageNumbers(file, selection, Number(startAt)), "toolora-numbered.pdf");
-        else savePdf(await cropPdfPages(file, selection, {
-          x: Number(cropBox.x), y: Number(cropBox.y), width: Number(cropBox.width), height: Number(cropBox.height),
-        }), "toolora-cropped.pdf");
+        else if (action === "image") {
+          const selectedPages = parsePageSelection(selection, pageCounts[0] ?? 0);
+          const pdfjs = await import("pdfjs-dist/legacy/build/pdf");
+          pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.js";
+          const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+          try {
+            for (const pageNumber of selectedPages) {
+              const page = await pdf.getPage(pageNumber);
+              const viewport = page.getViewport({ scale: 1.5 });
+              const canvas = window.document.createElement("canvas");
+              canvas.width = Math.ceil(viewport.width);
+              canvas.height = Math.ceil(viewport.height);
+              const context = canvas.getContext("2d");
+              if (!context) throw new Error("Canvas rendering is unavailable in this browser.");
+              await page.render({ canvasContext: context, viewport }).promise;
+              const blob = await new Promise<Blob>((resolve, reject) => {
+                canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Could not export this page as an image.")), "image/png");
+              });
+              const objectUrl = URL.createObjectURL(blob);
+              const link = window.document.createElement("a");
+              link.href = objectUrl;
+              link.download = `toolora-page-${pageNumber}.png`;
+              link.click();
+              window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+              page.cleanup();
+              canvas.width = 0;
+              canvas.height = 0;
+            }
+          } finally {
+            await pdf.destroy();
+          }
+        } else {
+          savePdf(await cropPdfPages(file, selection, {
+            x: Number(cropBox.x), y: Number(cropBox.y), width: Number(cropBox.width), height: Number(cropBox.height),
+          }), "toolora-cropped.pdf");
+        }
       }
-      setMessage(action === "split" ? "Done — your split PDF files are ready." : "Done — your browser has prepared the PDF download.");
+      setMessage(action === "split" ? "Done — your split PDF files are ready." : action === "image" ? "Done — your PNG page images are ready." : "Done — your browser has prepared the PDF download.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The PDF could not be processed.");
     } finally { setBusy(false); }
@@ -246,7 +279,7 @@ export default function PdfToolsPage() {
         </div>
 
         <section style={{ marginTop: 28 }}>
-          <div style={{ display: "flex", alignItems: "end", justifyContent: "space-between", marginBottom: 13 }}><div><div style={{ fontSize: 10, letterSpacing: 1.4, color: "#176b50", fontWeight: 800 }}>TOOLBOX</div><h2 style={{ fontSize: 21, margin: "5px 0 0" }}>Choose another PDF tool</h2></div><span style={{ fontSize: 11, color: "#829087" }}>8 operations + advanced crop</span></div>
+          <div style={{ display: "flex", alignItems: "end", justifyContent: "space-between", marginBottom: 13 }}><div><div style={{ fontSize: 10, letterSpacing: 1.4, color: "#176b50", fontWeight: 800 }}>TOOLBOX</div><h2 style={{ fontSize: 21, margin: "5px 0 0" }}>Choose another PDF tool</h2></div><span style={{ fontSize: 11, color: "#829087" }}>8 core tools + PDF-to-image and advanced crop</span></div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 9 }}>
             {tools.map((tool) => <button key={tool.id} type="button" onClick={() => { setAction(tool.id); setMessage(""); if (tool.id !== "merge" && files.length > 1) { setFiles([files[0]]); setPageCounts([pageCounts[0] ?? 0]); } }} style={{ textAlign: "left", background: action === tool.id ? "#edf7f0" : "#fff", border: `1px solid ${action === tool.id ? "#8dbda0" : "#e3eae5"}`, borderRadius: 10, padding: 12, cursor: "pointer", color: "#17211e" }}><span style={{ display: "grid", placeItems: "center", width: 29, height: 29, borderRadius: 8, background: "#e6f2e9", color: "#176b50", fontWeight: 800 }}>{tool.symbol}</span><strong style={{ display: "block", fontSize: 12, marginTop: 9 }}>{tool.title}</strong><span style={{ display: "block", fontSize: 10, lineHeight: 1.45, color: "#7b8981", marginTop: 4 }}>{tool.detail}</span></button>)}
           </div>
@@ -256,4 +289,19 @@ export default function PdfToolsPage() {
       <style jsx>{`.workspace-grid{grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr)}@media(max-width:760px){.workspace-grid{grid-template-columns:1fr!important}}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #a9d5b8;outline-offset:2px}`}</style>
     </main>
   );
+}function parsePageSelection(value: string, pageCount: number): number[] {
+  const selected = new Set<number>();
+  for (const rawPart of value.split(",")) {
+    const match = rawPart.trim().match(/^(\\d+)(?:\\s*-\\s*(\\d+))?$/);
+    if (!match) throw new Error(`Invalid page range: "${rawPart.trim()}". Use formats like 1, 2-4, 7.`);
+    const first = Number(match[1]);
+    const last = Number(match[2] ?? match[1]);
+    if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || first < 1 || last < first || last > pageCount) {
+      throw new RangeError(`Enter pages between 1 and ${pageCount}.`);
+    }
+    for (let page = first; page <= last; page += 1) selected.add(page);
+  }
+  return [...selected].sort((a, b) => a - b);
 }
+
+
