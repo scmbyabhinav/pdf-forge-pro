@@ -134,3 +134,47 @@ export async function cropPdfPages(
   }
   return document.save();
 }
+
+
+export type PdfImageInput = {
+  data: PdfInput;
+  mimeType: "image/png" | "image/jpeg";
+};
+
+/** Build a PDF from PNG/JPEG images while preserving each image's aspect ratio. */
+export async function imagesToPdf(inputs: PdfImageInput[]): Promise<Uint8Array> {
+  if (inputs.length === 0) throw new Error("Choose at least one JPG or PNG image.");
+  if (inputs.length > 20) throw new RangeError("Choose no more than 20 images at a time.");
+
+  const output = await PDFDocument.create();
+  let totalBytes = 0;
+
+  for (const input of inputs) {
+    const bytes = await bytesOf(input.data);
+    totalBytes += bytes.byteLength;
+    if (totalBytes > 100 * 1024 * 1024) {
+      throw new RangeError("The combined image size must be 100 MB or less.");
+    }
+
+    let image;
+    if (input.mimeType === "image/png") {
+      const isPng = bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 &&
+        bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d &&
+        bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
+      if (!isPng) throw new Error("A selected PNG file has an invalid file signature.");
+      image = await output.embedPng(bytes);
+    } else {
+      const isJpeg = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+      if (!isJpeg) throw new Error("A selected JPEG file has an invalid file signature.");
+      image = await output.embedJpg(bytes);
+    }
+
+    const scale = Math.min(0.75, 1224 / Math.max(image.width, image.height));
+    const width = image.width * scale;
+    const height = image.height * scale;
+    const page = output.addPage([width, height]);
+    page.drawImage(image, { x: 0, y: 0, width, height });
+  }
+
+  return output.save();
+}
