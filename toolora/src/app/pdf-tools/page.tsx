@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PDFDocument } from "pdf-lib";
+import { parsePageRanges } from "@/engines/pdf/page-ranges.mjs";
 import {
   addPageNumbers,
   cropPdfPages,
@@ -34,21 +35,6 @@ function savePdf(bytes: Uint8Array, filename: string) {
   link.download = filename;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-}
-
-function parsePageSelection(value: string, pageCount: number): number[] {
-  const selected = new Set<number>();
-  for (const rawPart of value.split(",")) {
-    const match = rawPart.trim().match(/^(\\d+)(?:\\s*-\\s*(\\d+))?$/);
-    if (!match) throw new Error(`Invalid page range: "${rawPart.trim()}". Use formats like 1, 2-4, 7.`);
-    const first = Number(match[1]);
-    const last = Number(match[2] ?? match[1]);
-    if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || first < 1 || last < first || last > pageCount) {
-      throw new RangeError(`Enter pages between 1 and ${pageCount}.`);
-    }
-    for (let page = first; page <= last; page += 1) selected.add(page);
-  }
-  return [...selected].sort((a, b) => a - b);
 }
 
 function formatSize(bytes: number) {
@@ -182,7 +168,7 @@ export default function PdfToolsPage() {
         } else if (action === "watermark") savePdf(await watermarkPdf(file, selection, watermark), "toolora-watermarked.pdf");
         else if (action === "numbers") savePdf(await addPageNumbers(file, selection, Number(startAt)), "toolora-numbered.pdf");
         else if (action === "image") {
-          const selectedPages = parsePageSelection(selection, pageCounts[0] ?? 0);
+          const selectedPages = parsePageRanges(selection, pageCounts[0] ?? 0).map((index) => index + 1);
           const pdfjs = await import("pdfjs-dist/legacy/build/pdf");
           pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.js";
           const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
