@@ -18,7 +18,7 @@ This tracker records implementation facts. A task is only marked complete after 
 - [x] 12. Document exact browser-local MVP scope and backend launch gates.
 - [x] 13. Validate the FlatCompat ESLint migration and remove the `Plugin "" not found` warning.
 - [ ] 14. Generate and commit a reproducible npm lockfile.
-- [ ] 15. Review npm audit output and patch remaining relevant vulnerabilities after the framework/PDF.js security upgrade.
+- [ ] 15. Confirm the post-upgrade npm audit is clean and patch any remaining relevant vulnerabilities.
 
 ## Phase 2 — PDF MVP and output validation
 
@@ -66,7 +66,7 @@ This tracker records implementation facts. A task is only marked complete after 
 
 ## Current verified baseline
 
-- Latest confirmed green CI run: #120 on commit `6356c5d5401981f79860437d254537ee79ab519e`.
+- Latest confirmed green CI before the security upgrade: run #178, which passed 22 tests, Worker type-check and static export; its audit found seven advisories and prompted the Next.js/PDF.js upgrade.
 - That run passed seven Node tests, the Worker TypeScript check and Next.js static export.
 - Commit `c98b907f78816faa1436056742e92fe55941f285` adds the FlatCompat lint migration; its CI run must be checked before considering the lint issue closed.
 - Cloudflare has reported a successful preview for an earlier commit only. The current latest commit still needs a deployment confirmation.
