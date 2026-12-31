@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/split-pdf/", priority: 0.9, changeFrequency: "weekly" as const },
     { path: "/rotate-pdf/", priority: 0.8, changeFrequency: "monthly" as const },
     { path: "/organize-pdf/", priority: 0.8, changeFrequency: "monthly" as const },
+    { path: "/delete-pdf-pages/", priority: 0.8, changeFrequency: "monthly" as const },
     { path: "/watermark-pdf/", priority: 0.8, changeFrequency: "monthly" as const },
     { path: "/page-numbers/", priority: 0.8, changeFrequency: "monthly" as const },
     { path: "/pdf-to-image/", priority: 0.8, changeFrequency: "monthly" as const },
