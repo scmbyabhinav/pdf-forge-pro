@@ -28,6 +28,7 @@ The first public release should use local browser processing for the currently s
 ## API contract to implement
 - POST /v1/email/challenge — validate email, send one-time verification code/link.
 - POST /v1/email/verify — verify challenge and establish short-lived session.
+- POST /v1/session/revoke — revoke the current bearer session on logout.
 - GET /v1/usage — return free uses remaining and active entitlement.
 - POST /v1/jobs — verify session, reserve quota atomically, validate tool/file limits, write temporary R2 object and enqueue job.
 - GET /v1/jobs/:id — return status only to the owning session.
@@ -48,6 +49,7 @@ The first public release should use local browser processing for the currently s
 ## Security notes for the current Worker draft
 - CORS is restricted to the configured APP_ORIGIN; requests carrying a different Origin are rejected.
 - Verification codes are consumed with a conditional update so concurrent valid requests cannot both establish sessions.
+- Session revocation is available through an authenticated endpoint; frontend logout integration remains to be completed.
 - The Worker uses a minimal D1 interface type locally; install Cloudflare Worker type definitions and add a dedicated Worker typecheck before production deployment.
 - The current per-email challenge throttle is not an IP/Turnstile abuse control. Add edge-level abuse protection before public release.
 - Email challenge rows should be expired and periodically pruned. Provider/domain verification is still required for branded production sending.
