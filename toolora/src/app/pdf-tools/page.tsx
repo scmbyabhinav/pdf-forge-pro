@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import JSZip from "jszip";
 import { PDFDocument } from "pdf-lib";
 import { parsePageRanges } from "@/engines/pdf/page-ranges.mjs";
 import {
@@ -33,14 +34,24 @@ const tools: { id: Action; title: string; detail: string; symbol: string }[] = [
   { id: "imagePdf", title: "Image to PDF", detail: "Combine JPG and PNG images into a PDF", symbol: "▤" },
 ];
 
-function savePdf(bytes: Uint8Array, filename: string) {
-  const blob = new Blob([new Uint8Array(bytes).buffer], { type: "application/pdf" });
+function saveBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function savePdf(bytes: Uint8Array, filename: string) {
+  saveBlob(new Blob([new Uint8Array(bytes).buffer], { type: "application/pdf" }), filename);
+}
+
+async function saveZip(files: { name: string; data: Blob | Uint8Array }[], filename: string) {
+  const zip = new JSZip();
+  for (const file of files) zip.file(file.name, file.data);
+  const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 4 } });
+  saveBlob(blob, filename);
 }
 
 function formatSize(bytes: number) {
@@ -225,7 +236,7 @@ export default function PdfToolsPage() {
         else if (action === "delete") savePdf(await deletePdfPages(file, selection), "toolora-pages-deleted.pdf");
         else if (action === "split") {
           const outputs = await splitPdf(file, selection.split(";").map((part) => part.trim()).filter(Boolean));
-          outputs.forEach((bytes, index) => savePdf(bytes, `toolora-part-${index + 1}.pdf`));
+          await saveZip(outputs.map((bytes, index) => ({ name: `toolora-part-${index + 1}.pdf`, data: bytes })), "toolora-split-pdfs.zip");
         } else if (action === "rotate") savePdf(await rotatePdfPages(file, selection, rotation), "toolora-rotated.pdf");
         else if (action === "reorder") {
           const pageOrder = order.split(",").map((part) => Number(part.trim()));
@@ -234,6 +245,7 @@ export default function PdfToolsPage() {
         else if (action === "numbers") savePdf(await addPageNumbers(file, selection, Number(startAt)), "toolora-numbered.pdf");
         else if (action === "image") {
           const selectedPages = parsePageRanges(selection, pageCounts[0] ?? 0).map((index) => index + 1);
+          const imageOutputs: { name: string; data: Blob }[] = [];
           const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
           pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.mjs";
           const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
@@ -251,12 +263,7 @@ export default function PdfToolsPage() {
               const blob = await new Promise<Blob>((resolve, reject) => {
                 canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Could not export this page as an image.")), "image/png");
               });
-              const objectUrl = URL.createObjectURL(blob);
-              const link = window.document.createElement("a");
-              link.href = objectUrl;
-              link.download = `toolora-page-${pageNumber}.png`;
-              link.click();
-              window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+              imageOutputs.push({ name: `toolora-page-${pageNumber}.png`, data: blob });
               page.cleanup();
               canvas.width = 0;
               canvas.height = 0;
@@ -264,6 +271,8 @@ export default function PdfToolsPage() {
           } finally {
             await loadingTask.destroy();
           }
+          if (imageOutputs.length === 1) saveBlob(imageOutputs[0].data, imageOutputs[0].name);
+          else await saveZip(imageOutputs, "toolora-pdf-images.zip");
         } else {
           savePdf(await cropPdfPages(file, selection, {
             x: Number(cropBox.x), y: Number(cropBox.y), width: Number(cropBox.width), height: Number(cropBox.height),
