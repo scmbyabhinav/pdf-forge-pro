@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "node --test",
-    "copy:vendor": "node scripts/copy-vendor.mjs"
+    "copy:vendor": "node scripts/copy-vendor.mjs",
+    "typecheck:worker": "tsc --project backend/tsconfig.json"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
