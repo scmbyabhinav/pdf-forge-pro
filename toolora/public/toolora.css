@@ -74,3 +74,10 @@
 .workspace-grid>section{min-width:0}
 .workspace-grid button:focus-visible,.workspace-tools-menu summary:focus-visible{outline:3px solid #8ac5a2;outline-offset:2px}
 @media(max-width:600px){.workspace-nav{gap:10px}.workspace-tools-menu>summary{font-size:10px;padding:9px 10px}.workspace-home-link{font-size:10px}.workspace-tools-dropdown{position:fixed;top:62px;right:10px;max-height:calc(100vh - 78px)}}
+
+/* PDF workspace processing feedback */
+.workspace-spinner{width:13px;height:13px;flex:none;border:2px solid #c9dfd0;border-top-color:#176b50;border-radius:50%;animation:workspace-spin .75s linear infinite}
+.workspace-progress-indeterminate{height:100%;width:38%;border-radius:9px;background:#4b9b70;animation:workspace-progress 1.25s ease-in-out infinite}
+@keyframes workspace-spin{to{transform:rotate(360deg)}}
+@keyframes workspace-progress{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
+@media(prefers-reduced-motion:reduce){.workspace-spinner,.workspace-progress-indeterminate{animation:none}.workspace-progress-indeterminate{width:100%}}
