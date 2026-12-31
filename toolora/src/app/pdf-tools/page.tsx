@@ -95,7 +95,7 @@ export default function PdfToolsPage() {
       try {
         const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
         pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.mjs";
-        const document = await pdfjs.getDocument({ data: new Uint8Array(await file!.arrayBuffer()) }).promise;
+        const document = await pdfjs.getDocument({ data: new Uint8Array(await file!.arrayBuffer()), enableScripting: false }).promise;
         const results: { page: number; image: string }[] = [];
         const limit = Math.min(document.numPages, 12);
         for (let pageNumber = 1; pageNumber <= limit; pageNumber += 1) {
@@ -218,7 +218,7 @@ export default function PdfToolsPage() {
           const selectedPages = parsePageRanges(selection, pageCounts[0] ?? 0).map((index) => index + 1);
           const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
           pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.mjs";
-          const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+          const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), enableScripting: false }).promise;
           try {
             for (const pageNumber of selectedPages) {
               const page = await pdf.getPage(pageNumber);
