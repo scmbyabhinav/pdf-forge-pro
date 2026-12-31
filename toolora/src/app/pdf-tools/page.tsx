@@ -95,7 +95,8 @@ export default function PdfToolsPage() {
       try {
         const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
         pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.mjs";
-        const document = await pdfjs.getDocument({ data: new Uint8Array(await file!.arrayBuffer()), enableScripting: false }).promise;
+        const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await file!.arrayBuffer()), isEvalSupported: false });
+        const document = await loadingTask.promise;
         const results: { page: number; image: string }[] = [];
         const limit = Math.min(document.numPages, 12);
         for (let pageNumber = 1; pageNumber <= limit; pageNumber += 1) {
@@ -107,7 +108,7 @@ export default function PdfToolsPage() {
           canvas.height = Math.ceil(viewport.height);
           const context = canvas.getContext("2d");
           if (!context) continue;
-          await page.render({ canvasContext: context, viewport }).promise;
+          await page.render({ canvas, canvasContext: context, viewport }).promise;
           results.push({ page: pageNumber, image: canvas.toDataURL("image/jpeg", 0.78) });
           page.cleanup();
         }
@@ -115,7 +116,7 @@ export default function PdfToolsPage() {
           setPreviews(results);
           setPreviewMessage(document.numPages > limit ? "Showing first " + limit + " of " + document.numPages + " pages." : "");
         }
-        await document.destroy();
+        await loadingTask.destroy();
       } catch {
         if (!cancelled) setPreviewMessage("Preview unavailable for this PDF. You can still try processing it.");
       }
@@ -218,7 +219,8 @@ export default function PdfToolsPage() {
           const selectedPages = parsePageRanges(selection, pageCounts[0] ?? 0).map((index) => index + 1);
           const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
           pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.mjs";
-          const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), enableScripting: false }).promise;
+          const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
+          const pdf = await loadingTask.promise;
           try {
             for (const pageNumber of selectedPages) {
               const page = await pdf.getPage(pageNumber);
@@ -228,7 +230,7 @@ export default function PdfToolsPage() {
               canvas.height = Math.ceil(viewport.height);
               const context = canvas.getContext("2d");
               if (!context) throw new Error("Canvas rendering is unavailable in this browser.");
-              await page.render({ canvasContext: context, viewport }).promise;
+              await page.render({ canvas, canvasContext: context, viewport }).promise;
               const blob = await new Promise<Blob>((resolve, reject) => {
                 canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Could not export this page as an image.")), "image/png");
               });
@@ -243,7 +245,7 @@ export default function PdfToolsPage() {
               canvas.height = 0;
             }
           } finally {
-            await pdf.destroy();
+            await loadingTask.destroy();
           }
         } else {
           savePdf(await cropPdfPages(file, selection, {
