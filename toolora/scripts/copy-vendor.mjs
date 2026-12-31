@@ -7,8 +7,8 @@ await mkdir(destination, { recursive: true });
 
 const assets = [
   ["node_modules/pdf-lib/dist/pdf-lib.min.js", "pdf-lib.min.js"],
-  ["node_modules/pdfjs-dist/build/pdf.min.js", "pdf.min.js"],
-  ["node_modules/pdfjs-dist/build/pdf.worker.min.js", "pdf.worker.min.js"],
+  ["node_modules/pdfjs-dist/legacy/build/pdf.min.mjs", "pdf.min.mjs"],
+  ["node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs", "pdf.worker.min.mjs"],
 ];
 
 for (const [source, filename] of assets) {
