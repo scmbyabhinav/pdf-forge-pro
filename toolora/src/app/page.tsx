@@ -35,7 +35,26 @@ export default function Home() {
       <header className="site-header">
         <Link className="brand" href="/" aria-label="Toolora home"><span className="brand-symbol">t.</span><span>toolora</span></Link>
         <nav className="main-nav" aria-label="Main navigation">
-          <a href="#popular">Popular tools</a><a href="#all-tools">All tools</a><a href="#why-toolora">Why Toolora</a>
+          <details className="tools-menu">
+            <summary>Tools <span aria-hidden="true">⌄</span></summary>
+            <div className="tools-dropdown">
+              <div className="dropdown-heading"><strong>Explore tools</strong><span>Choose a task to get started</span></div>
+              <div className="dropdown-groups">
+                {categories.filter((item) => item !== "All tools").map((item) => (
+                  <div className="dropdown-group" key={item}>
+                    <a className="dropdown-category" href="#all-tools" onClick={() => setCategory(item)}>{item}<span>→</span></a>
+                    {tools.filter((tool) => tool.category === item).slice(0, 5).map((tool) => (
+                      <Link className="dropdown-tool" href={tool.href ?? "#all-tools"} key={tool.slug}>
+                        <span>{tool.name}</span><small className={tool.status}>{tool.status === "available" ? "Ready" : tool.status === "limited" ? "Limited" : "Soon"}</small>
+                      </Link>
+                    ))}
+                  </div>
+                ))}
+              </div>
+              <a className="dropdown-all" href="#all-tools">View all {tools.length} tools <span>↗</span></a>
+            </div>
+          </details>
+          <a href="#popular">Popular</a><a href="#why-toolora">Why Toolora</a>
         </nav>
         <a className="header-cta" href="/pdf-tools/">Open PDF tools <span aria-hidden="true">↗</span></a>
       </header>
