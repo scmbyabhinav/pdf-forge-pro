@@ -114,7 +114,7 @@ export default function Home() {
       </section>
 
       <footer className="site-footer" id="coming-soon">
-        <div className="footer-main"><Link className="brand footer-brand" href="/"><span className="brand-symbol">t.</span><span>toolora</span></Link><p>Everyday document tasks, made simpler.</p><a href="#all-tools">Explore tools</a><a href="/pdf-editor.html">PDF editor</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></div>
+        <div className="footer-main"><Link className="brand footer-brand" href="/"><span className="brand-symbol">t.</span><span>toolora</span></Link><p>Everyday document tasks, made simpler.</p><a href="#all-tools">Explore tools</a><a href="/pdf-tools/">PDF workspace</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></div>
         <div className="footer-bottom"><span>© {new Date().getFullYear()} Toolora</span><span>Built for useful work. Designed with care.</span></div>
       </footer>
     </main>
