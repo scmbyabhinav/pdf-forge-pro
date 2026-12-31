@@ -93,8 +93,8 @@ export default function PdfToolsPage() {
     if (!file) return;
     async function renderPreviews() {
       try {
-        const pdfjs = await import("pdfjs-dist/legacy/build/pdf");
-        pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.js";
+        const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+        pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.mjs";
         const document = await pdfjs.getDocument({ data: new Uint8Array(await file!.arrayBuffer()) }).promise;
         const results: { page: number; image: string }[] = [];
         const limit = Math.min(document.numPages, 12);
@@ -216,8 +216,8 @@ export default function PdfToolsPage() {
         else if (action === "numbers") savePdf(await addPageNumbers(file, selection, Number(startAt)), "toolora-numbered.pdf");
         else if (action === "image") {
           const selectedPages = parsePageRanges(selection, pageCounts[0] ?? 0).map((index) => index + 1);
-          const pdfjs = await import("pdfjs-dist/legacy/build/pdf");
-          pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.js";
+          const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+          pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.mjs";
           const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
           try {
             for (const pageNumber of selectedPages) {
