@@ -7,6 +7,7 @@ import { PDFDocument } from "pdf-lib";
 import { parsePageRanges } from "@/engines/pdf/page-ranges.mjs";
 import {
   addPageNumbers,
+  imagesToPdf,
   cropPdfPages,
   extractPdfPages,
   mergePdfs,
@@ -16,7 +17,7 @@ import {
   watermarkPdf,
 } from "@/engines/pdf/operations";
 
-type Action = "merge" | "split" | "extract" | "rotate" | "reorder" | "crop" | "watermark" | "numbers" | "image";
+type Action = "merge" | "split" | "extract" | "rotate" | "reorder" | "crop" | "watermark" | "numbers" | "image" | "imagePdf";
 const tools: { id: Action; title: string; detail: string; symbol: string }[] = [
   { id: "merge", title: "Merge", detail: "Combine PDFs in your chosen order", symbol: "＋" },
   { id: "split", title: "Split", detail: "Create separate PDFs from ranges", symbol: "↗" },
@@ -27,6 +28,7 @@ const tools: { id: Action; title: string; detail: string; symbol: string }[] = [
   { id: "watermark", title: "Watermark", detail: "Stamp text onto selected pages", symbol: "◈" },
   { id: "numbers", title: "Page numbers", detail: "Add sequential page numbers", symbol: "#" },
   { id: "image", title: "PDF to images", detail: "Export selected pages as PNG images", symbol: "▧" },
+  { id: "imagePdf", title: "Image to PDF", detail: "Combine JPG and PNG images into a PDF", symbol: "▤" },
 ];
 
 function savePdf(bytes: Uint8Array, filename: string) {
@@ -62,13 +64,13 @@ export default function PdfToolsPage() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const totalPages = useMemo(() => pageCounts.reduce((sum, count) => sum + count, 0), [pageCounts]);
-  const needsSelection = !["merge", "reorder"].includes(action);
+  const needsSelection = !["merge", "reorder", "imagePdf"].includes(action);
 
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("tool");
     const routeActions: Record<string, Action> = {
       merge: "merge", split: "split", rotate: "rotate", reorder: "reorder",
-      watermark: "watermark", numbers: "numbers", image: "image", extract: "extract", crop: "crop",
+      watermark: "watermark", numbers: "numbers", image: "image", imagePdf: "imagePdf", extract: "extract", crop: "crop",
     };
     if (requested && routeActions[requested]) setAction(routeActions[requested]);
   }, []);
@@ -76,6 +78,16 @@ export default function PdfToolsPage() {
   useEffect(() => {
     let cancelled = false;
     setPreviews([]);
+    setPreviewMessage("");
+    if (action === "imagePdf" && files.length) {
+      const imagePreviews = files.slice(0, 12).map((file, index) => ({
+        page: index + 1,
+        image: URL.createObjectURL(file),
+      }));
+      setPreviews(imagePreviews);
+      setPreviewMessage(files.length > 12 ? "Showing first 12 of " + files.length + " images." : "");
+      return () => imagePreviews.forEach((preview) => URL.revokeObjectURL(preview.image));
+    }
     setPreviewMessage("");
     const file = files[0];
     if (!file) return;
@@ -110,8 +122,26 @@ export default function PdfToolsPage() {
     }
     void renderPreviews();
     return () => { cancelled = true; };
-  }, [files]);
+  }, [files, action]);
   async function addFiles(incoming: File[]) {
+    if (action === "imagePdf") {
+      const images = incoming.filter((file) =>
+        file.type === "image/png" || file.type === "image/jpeg" ||
+        /\\.(png|jpe?g)$/i.test(file.name)
+      );
+      if (!images.length) { setMessage("Choose JPG or PNG image files."); return; }
+      const next = [...files, ...images];
+      if (next.length > 20) { setMessage("Choose no more than 20 images at a time."); return; }
+      if (next.some((file) => file.size > 25 * 1024 * 1024)) { setMessage("Each image must be 25 MB or smaller."); return; }
+      if (next.reduce((sum, file) => sum + file.size, 0) > 100 * 1024 * 1024) {
+        setMessage("The combined image size must be 100 MB or less.");
+        return;
+      }
+      setFiles(next);
+      setPageCounts(next.map(() => 1));
+      setMessage("");
+      return;
+    }
     const pdfs = incoming.filter((file) => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"));
     if (!pdfs.length) { setMessage("Please choose PDF files."); return; }
     const oversized = pdfs.find((file) => file.size > 100 * 1024 * 1024);
@@ -157,12 +187,18 @@ export default function PdfToolsPage() {
 
   async function run() {
     setMessage("");
-    if (!files.length) { setMessage("Add a PDF to get started."); return; }
+    if (!files.length) { setMessage(action === "imagePdf" ? "Add at least one JPG or PNG image." : "Add a PDF to get started."); return; }
     if (files.some((file) => file.size > 100 * 1024 * 1024)) { setMessage("Each PDF must be 100 MB or smaller."); return; }
     if (action === "reorder" && files[0] && order.split(",").length !== pageCounts[0]) { setMessage("Enter every page number exactly once in the desired order."); return; }
     setBusy(true);
     try {
-      if (action === "merge") {
+      if (action === "imagePdf") {
+        const imageInputs = files.map((file) => ({
+          data: file,
+          mimeType: (file.type === "image/png" || /\\.png$/i.test(file.name) ? "image/png" : "image/jpeg") as "image/png" | "image/jpeg",
+        }));
+        savePdf(await imagesToPdf(imageInputs), "toolora-images.pdf");
+      } else if (action === "merge") {
         if (files.length < 2) throw new Error("Add at least two PDFs to merge.");
         savePdf(await mergePdfs(files), "toolora-merged.pdf");
       } else {
@@ -215,7 +251,7 @@ export default function PdfToolsPage() {
           }), "toolora-cropped.pdf");
         }
       }
-      setMessage(action === "split" ? "Done — your split PDF files are ready." : action === "image" ? "Done — your PNG page images are ready." : "Done — your browser has prepared the PDF download.");
+      setMessage(action === "split" ? "Done — your split PDF files are ready." : action === "image" ? "Done — your PNG page images are ready." : action === "imagePdf" ? "Done — your PDF made from images is ready." : "Done — your browser has prepared the PDF download.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The PDF could not be processed.");
     } finally { setBusy(false); }
@@ -243,16 +279,16 @@ export default function PdfToolsPage() {
         <div className="workspace-grid" style={{ display: "grid", gridTemplateColumns: "minmax(0,1.2fr) minmax(280px,.8fr)", gap: 20, alignItems: "start" }}>
           <section style={{ background: "#fff", border: "1px solid #e3eae5", borderRadius: 16, padding: 22, boxShadow: "0 8px 28px #17211e08" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 16 }}>
-              <h2 style={{ fontSize: 17, margin: 0 }}>1. Add your PDF files</h2>
-              <span style={{ fontSize: 11, color: "#7a8981" }}>PDF only</span>
+              <h2 style={{ fontSize: 17, margin: 0 }}>{action === "imagePdf" ? "1. Add your images" : "1. Add your PDF files"}</h2>
+              <span style={{ fontSize: 11, color: "#7a8981" }}>{action === "imagePdf" ? "JPG or PNG" : "PDF only"}</span>
             </div>
             <button type="button" onClick={() => inputRef.current?.click()} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(event) => { event.preventDefault(); setDragging(false); void addFiles(Array.from(event.dataTransfer.files)); }} style={{ width: "100%", minHeight: 190, border: `2px dashed ${dragging ? "#176b50" : "#b9d3c4"}`, borderRadius: 13, background: dragging ? "#eff8f2" : "#f8fbf9", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#176b50", padding: 18 }}>
               <span style={{ fontSize: 38, lineHeight: 1 }}>⇧</span>
-              <strong style={{ marginTop: 12, fontSize: 16 }}>Drop PDF files here</strong>
+              <strong style={{ marginTop: 12, fontSize: 16 }}>{action === "imagePdf" ? "Drop JPG or PNG images here" : "Drop PDF files here"}</strong>
               <span style={{ color: "#78867e", fontSize: 12, marginTop: 6 }}>or click to browse your device</span>
               <span style={{ background: "#176b50", color: "#fff", borderRadius: 7, padding: "9px 15px", fontSize: 12, fontWeight: 750, marginTop: 15 }}>Choose PDF files</span>
             </button>
-            <input ref={inputRef} type="file" accept="application/pdf,.pdf" multiple={action === "merge"} onChange={(event) => { void addFiles(Array.from(event.target.files ?? [])); event.currentTarget.value = ""; }} style={{ display: "none" }} />
+            <input ref={inputRef} type="file" accept={action === "imagePdf" ? "image/png,image/jpeg,.png,.jpg,.jpeg" : "application/pdf,.pdf"} multiple={action === "merge" || action === "imagePdf"} onChange={(event) => { void addFiles(Array.from(event.target.files ?? [])); event.currentTarget.value = ""; }} style={{ display: "none" }} />
             {files.length > 0 && <div style={{ marginTop: 16 }}>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#68766f", marginBottom: 8 }}><strong style={{ color: "#26342d" }}>Selected files ({files.length})</strong><span>{totalPages ? `${totalPages} pages total` : ""}</span></div>
               {files.map((file, index) => <div key={`${file.name}-${index}`} style={{ display: "flex", alignItems: "center", gap: 11, padding: "11px 12px", border: "1px solid #e8eee9", borderRadius: 9, marginTop: 7 }}>
@@ -291,7 +327,7 @@ export default function PdfToolsPage() {
         </div>
 
         <section style={{ marginTop: 28 }}>
-          <div style={{ display: "flex", alignItems: "end", justifyContent: "space-between", marginBottom: 13 }}><div><div style={{ fontSize: 10, letterSpacing: 1.4, color: "#176b50", fontWeight: 800 }}>TOOLBOX</div><h2 style={{ fontSize: 21, margin: "5px 0 0" }}>Choose another PDF tool</h2></div><span style={{ fontSize: 11, color: "#829087" }}>8 core tools + PDF-to-image and advanced crop</span></div>
+          <div style={{ display: "flex", alignItems: "end", justifyContent: "space-between", marginBottom: 13 }}><div><div style={{ fontSize: 10, letterSpacing: 1.4, color: "#176b50", fontWeight: 800 }}>TOOLBOX</div><h2 style={{ fontSize: 21, margin: "5px 0 0" }}>Choose another PDF tool</h2></div><span style={{ fontSize: 11, color: "#829087" }}>9 PDF operations + Image-to-PDF and advanced crop</span></div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 9 }}>
             {tools.map((tool) => <button key={tool.id} type="button" onClick={() => { setAction(tool.id); setMessage(""); if (tool.id !== "merge" && files.length > 1) { setFiles([files[0]]); setPageCounts([pageCounts[0] ?? 0]); } }} style={{ textAlign: "left", background: action === tool.id ? "#edf7f0" : "#fff", border: `1px solid ${action === tool.id ? "#8dbda0" : "#e3eae5"}`, borderRadius: 10, padding: 12, cursor: "pointer", color: "#17211e" }}><span style={{ display: "grid", placeItems: "center", width: 29, height: 29, borderRadius: 8, background: "#e6f2e9", color: "#176b50", fontWeight: 800 }}>{tool.symbol}</span><strong style={{ display: "block", fontSize: 12, marginTop: 9 }}>{tool.title}</strong><span style={{ display: "block", fontSize: 10, lineHeight: 1.45, color: "#7b8981", marginTop: 4 }}>{tool.detail}</span></button>)}
           </div>
