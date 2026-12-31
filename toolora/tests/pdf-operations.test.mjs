@@ -26,7 +26,7 @@ runtimeModule.require = (specifier) => {
 };
 runtimeModule._compile(transpiled, operationsPath);
 const {
-  mergePdfs, extractPdfPages, splitPdf, rotatePdfPages,
+  mergePdfs, extractPdfPages, deletePdfPages, splitPdf, rotatePdfPages,
   reorderPdfPages, watermarkPdf, addPageNumbers, cropPdfPages, imagesToPdf,
 } = runtimeModule.exports;
 
@@ -56,6 +56,16 @@ test("extractPdfPages outputs only the requested pages", async () => {
   const output = await openPdf(await extractPdfPages(source, "1, 3"));
   assert.equal(output.getPageCount(), 2);
   assert.equal(output.getPage(1).getWidth(), 540);
+});
+
+test("deletePdfPages removes selected pages and preserves the others in order", async () => {
+  const output = await openPdf(await deletePdfPages(await makePdf(), "2"));
+  assert.equal(output.getPageCount(), 2);
+  assert.deepEqual([output.getPage(0).getWidth(), output.getPage(1).getWidth()], [300, 540]);
+});
+
+test("deletePdfPages refuses to remove every page", async () => {
+  await assert.rejects(async () => deletePdfPages(await makePdf(), "1-3"), /at least one page/);
 });
 
 test("splitPdf creates one output for each requested page range", async () => {
