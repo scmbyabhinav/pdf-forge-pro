@@ -89,6 +89,18 @@ export default function PdfToolsPage() {
   const previewKey = useMemo(() => action + ":" + files.map((file) => file.name + ":" + file.size + ":" + file.lastModified).join("|"), [action, files]);
   const previews = previewState?.key === previewKey ? previewState.items : [];
   const previewMessage = previewState?.key === previewKey ? previewState.message : "";
+  const selectedPreviewPages = useMemo(() => {
+    if (!needsSelection || action === "imagePdf" || !pageCounts[0]) return new Set<number>();
+    try { return new Set(parsePageRanges(selection, pageCounts[0]).map((page) => page + 1)); }
+    catch { return new Set<number>(); }
+  }, [action, needsSelection, pageCounts, selection]);
+  function togglePreviewPage(page: number) {
+    const next = new Set(selectedPreviewPages);
+    if (next.has(page)) next.delete(page); else next.add(page);
+    const ordered = [...next].sort((a, b) => a - b);
+    setSelection(action === "split" ? ordered.join("; ") : ordered.join(", "));
+    setMessage("");
+  }
   const inputRef = useRef<HTMLInputElement>(null);
 
   const totalPages = useMemo(() => pageCounts.reduce((sum, count) => sum + count, 0), [pageCounts]);
@@ -348,8 +360,9 @@ export default function PdfToolsPage() {
             </div>
             {files.length > 0 && <div style={{ marginTop: 22, borderTop: "1px solid #edf1ee", paddingTop: 17 }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 11 }}><strong style={{ fontSize: 13 }}>Page preview</strong><span style={{ color: "#8a968f", fontSize: 10 }}>First PDF</span></div>
+              {needsSelection && action !== "imagePdf" && <p style={{ color: "#718078", fontSize: 10, margin: "-3px 0 10px" }}>Tap page thumbnails to select or deselect pages. Selected pages are reflected in the page range field.</p>}
               {previews.length > 0 ? <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(86px,1fr))", gap: 9 }}>
-                {previews.map((preview) => <div key={preview.page} style={{ border: "1px solid #e5ebe7", borderRadius: 7, background: "#f7f9f7", padding: 6, textAlign: "center" }}><Image src={preview.image} unoptimized width={86} height={112} alt={"Page " + preview.page + " preview"} style={{ width: "100%", height: 112, objectFit: "contain", background: "#fff", borderRadius: 3 }} /><span style={{ display: "block", fontSize: 10, color: "#718078", marginTop: 5 }}>Page {preview.page}</span></div>)}
+                {previews.map((preview) => { const selected = selectedPreviewPages.has(preview.page); return <button key={preview.page} type="button" onClick={() => needsSelection && action !== "imagePdf" ? togglePreviewPage(preview.page) : undefined} aria-pressed={needsSelection && action !== "imagePdf" ? selected : undefined} aria-label={needsSelection && action !== "imagePdf" ? `${selected ? "Deselect" : "Select"} page ${preview.page}` : `Preview of page ${preview.page}`} title={needsSelection && action !== "imagePdf" ? `${selected ? "Selected" : "Select"} page ${preview.page}` : `Page ${preview.page}`} style={{ border: `2px solid ${selected ? "#238456" : "#e5ebe7"}`, borderRadius: 9, background: selected ? "#eff8f2" : "#f7f9f7", padding: 6, textAlign: "center", cursor: needsSelection && action !== "imagePdf" ? "pointer" : "default", position: "relative" }}><Image src={preview.image} unoptimized width={86} height={112} alt={"Page " + preview.page + " preview"} style={{ width: "100%", height: 112, objectFit: "contain", background: "#fff", borderRadius: 3 }} /><span style={{ display: "block", fontSize: 10, color: selected ? "#176b50" : "#718078", fontWeight: selected ? 800 : 500, marginTop: 5 }}>Page {preview.page}{selected ? " · Selected" : ""}</span></button>; })}
               </div> : <p style={{ color: "#849188", fontSize: 11, margin: 0 }}>{previewMessage || "Preparing page thumbnails…"}</p>}
               {previewMessage && previews.length > 0 && <p style={{ color: "#849188", fontSize: 10, margin: "8px 0 0" }}>{previewMessage}</p>}
             </div>}
