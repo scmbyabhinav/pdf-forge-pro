@@ -94,6 +94,6 @@ test("cropPdfPages updates the selected crop box", async () => {
 });
 
 test("PDF operations reject invalid selections", async () => {
-  await assert.rejects(() => extractPdfPages(await makePdf(), "1-9"), RangeError);
-  await assert.rejects(() => mergePdfs([await makePdf()]), /at least two/);
+  await assert.rejects(async () => extractPdfPages(await makePdf(), "1-9"), RangeError);
+  await assert.rejects(async () => mergePdfs([await makePdf()]), /at least two/);
 });
