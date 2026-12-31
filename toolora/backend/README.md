@@ -22,6 +22,9 @@ This directory defines the backend boundary for email-based identity, free-task 
 - Cron Trigger: cleanup safety net for expired objects and stale jobs.
 - Turnstile: abuse protection on email verification and job submission.
 
+## Day-one MVP deployment scope
+The first public release should use local browser processing for the currently supported PDF operations. Do not route documents through a server merely to simulate email delivery or temporary cloud storage. The API can initially provide verified identity and account usage only after the Worker has been deployed and its D1/Resend configuration has been tested. Server-side task enforcement must not be advertised until job reservation and processing routes are implemented and integrated into the frontend.
+
 ## API contract to implement
 - POST /v1/email/challenge — validate email, send one-time verification code/link.
 - POST /v1/email/verify — verify challenge and establish short-lived session.
@@ -57,6 +60,7 @@ Stripe is the initial global card/subscription integration candidate. PayPal and
 
 ## Operational launch gates
 - Email verification, abuse/rate limiting and account recovery tested.
+- Dedicated Worker typecheck included in CI; D1 migration applied to a non-production database first.
 - Atomic quota reservation and refund tests pass under concurrency.
 - Payment webhooks signature-verified and idempotent.
 - R2 lifecycle and scheduled deletion tested with object-level evidence.
