@@ -50,7 +50,7 @@ This tracker records implementation facts. A task is only marked complete after 
 - [x] 38. Add Cloudflare Worker deployment manifest template.
 - [x] 39. Add Resend transactional email call to Worker.
 - [x] 40. Restrict Worker CORS to configured application origin.
-- [x] 41. Add conditional one-time challenge consumption and check affected rows.
+- [x] 41. Add conditional one-time challenge consumption, session revocation endpoint and affected-row checks.
 - [ ] 42. Add IP/Turnstile abuse protection and challenge cleanup.
 - [ ] 43. Create D1 database, apply migration and configure encrypted Worker secrets.
 - [ ] 44. Deploy Worker and test email verification end-to-end.
