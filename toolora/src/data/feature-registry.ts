@@ -15,7 +15,7 @@ export const tools: Tool[] = [
   { slug: "split-pdf", name: "Split PDF", description: "Split a document into separate files by page ranges.", category: "PDF essentials", icon: "split", status: "available", href: "/pdf-tools/" },
   { slug: "rotate-pdf", name: "Rotate PDF", description: "Rotate selected pages and save the corrected document.", category: "PDF essentials", icon: "rotate", status: "available", href: "/pdf-tools/" },
   { slug: "organize-pdf", name: "Organize PDF", description: "Reorder pages or extract selected pages.", category: "PDF essentials", icon: "pages", status: "available", href: "/pdf-tools/" },
-  { slug: "crop-pdf", name: "Crop PDF", description: "Crop selected pages using PDF-point coordinates.", category: "PDF essentials", icon: "pages", status: "available", href: "/pdf-tools/" },
+  { slug: "crop-pdf", name: "Crop PDF", description: "Crop selected pages using PDF-point coordinates (no visual crop selector yet).", category: "PDF essentials", icon: "pages", status: "legacy", href: "/pdf-tools/" },
   { slug: "compress-pdf", name: "Compress PDF", description: "Reduce file size where the document structure allows it.", category: "PDF essentials", icon: "compress", status: "research" },
   { slug: "watermark-pdf", name: "Watermark PDF", description: "Add a text watermark to selected pages.", category: "PDF essentials", icon: "stamp", status: "available", href: "/pdf-tools/" },
   { slug: "page-numbers", name: "Page numbers", description: "Add sequential page numbers to selected pages.", category: "PDF essentials", icon: "hash", status: "available", href: "/pdf-tools/" },
