@@ -95,7 +95,7 @@ export default function PdfToolsPage() {
       try {
         const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
         pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.mjs";
-        const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await file!.arrayBuffer()), isEvalSupported: false });
+        const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await file!.arrayBuffer()) });
         const document = await loadingTask.promise;
         const results: { page: number; image: string }[] = [];
         const limit = Math.min(document.numPages, 12);
