@@ -115,7 +115,7 @@ const worker = {
         return response(request, env, { ok: true, token, expiresIn: 604800 });
       }
       if (request.method === "POST" && url.pathname === "/v1/session/revoke") {
-        const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+        const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
         if (!token || token.length > 256) return response(request, env, { error: "A valid session is required." }, 401);
         const tokenHash = await digest(token);
         await env.DB.prepare("UPDATE sessions SET revoked_at=datetime('now') WHERE token_hash=? AND revoked_at IS NULL")
