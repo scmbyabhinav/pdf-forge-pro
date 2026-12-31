@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
 import { PDFDocument } from "pdf-lib";
 import { parsePageRanges } from "@/engines/pdf/page-ranges.mjs";
 import {
@@ -226,12 +228,12 @@ export default function PdfToolsPage() {
   return (
     <main style={{ minHeight: "100vh", background: "#f7f9f7", color: "#17211e", fontFamily: "Inter,system-ui,sans-serif" }}>
       <header style={{ height: 68, background: "#fff", borderBottom: "1px solid #e6ece8", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 max(22px,calc((100% - 1160px)/2))" }}>
-        <a href="/" style={{ display: "flex", gap: 9, alignItems: "center", fontWeight: 850, fontSize: 22, letterSpacing: "-1px", color: "#176b50", textDecoration: "none" }}><span style={{ background: "#176b50", color: "#fff", borderRadius: 8, padding: "3px 8px", fontSize: 17 }}>T</span>toolora</a>
-        <a href="/" style={{ color: "#627169", fontSize: 13, textDecoration: "none" }}>All tools ↗</a>
+        <Link href="/" style={{ display: "flex", gap: 9, alignItems: "center", fontWeight: 850, fontSize: 22, letterSpacing: "-1px", color: "#176b50", textDecoration: "none" }}><span style={{ background: "#176b50", color: "#fff", borderRadius: 8, padding: "3px 8px", fontSize: 17 }}>T</span>toolora</Link>
+        <Link href="/" style={{ color: "#627169", fontSize: 13, textDecoration: "none" }}>All tools ↗</Link>
       </header>
 
       <div style={{ maxWidth: 1160, margin: "0 auto", padding: "36px 22px 70px" }}>
-        <div style={{ fontSize: 12, color: "#7b8981", marginBottom: 20 }}><a href="/" style={{ color: "inherit", textDecoration: "none" }}>Home</a> / PDF tools</div>
+        <div style={{ fontSize: 12, color: "#7b8981", marginBottom: 20 }}><Link href="/" style={{ color: "inherit", textDecoration: "none" }}>Home</Link> / PDF tools</div>
         <div style={{ textAlign: "center", margin: "0 auto 30px" }}>
           <div style={{ color: "#176b50", fontSize: 11, fontWeight: 800, letterSpacing: 1.5 }}>YOUR PDF WORKSPACE</div>
           <h1 style={{ fontSize: "clamp(32px,5vw,46px)", letterSpacing: "-2px", margin: "10px 0 9px" }}>{active.title} PDF files</h1>
@@ -264,7 +266,7 @@ export default function PdfToolsPage() {
             {files.length > 0 && <div style={{ marginTop: 22, borderTop: "1px solid #edf1ee", paddingTop: 17 }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 11 }}><strong style={{ fontSize: 13 }}>Page preview</strong><span style={{ color: "#8a968f", fontSize: 10 }}>First PDF</span></div>
               {previews.length > 0 ? <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(86px,1fr))", gap: 9 }}>
-                {previews.map((preview) => <div key={preview.page} style={{ border: "1px solid #e5ebe7", borderRadius: 7, background: "#f7f9f7", padding: 6, textAlign: "center" }}><img src={preview.image} alt={"Page " + preview.page + " preview"} style={{ width: "100%", height: 112, objectFit: "contain", background: "#fff", borderRadius: 3 }} /><span style={{ display: "block", fontSize: 10, color: "#718078", marginTop: 5 }}>Page {preview.page}</span></div>)}
+                {previews.map((preview) => <div key={preview.page} style={{ border: "1px solid #e5ebe7", borderRadius: 7, background: "#f7f9f7", padding: 6, textAlign: "center" }}><Image src={preview.image} unoptimized width={86} height={112} alt={"Page " + preview.page + " preview"} style={{ width: "100%", height: 112, objectFit: "contain", background: "#fff", borderRadius: 3 }} /><span style={{ display: "block", fontSize: 10, color: "#718078", marginTop: 5 }}>Page {preview.page}</span></div>)}
               </div> : <p style={{ color: "#849188", fontSize: 11, margin: 0 }}>{previewMessage || "Preparing page thumbnails…"}</p>}
               {previewMessage && previews.length > 0 && <p style={{ color: "#849188", fontSize: 10, margin: "8px 0 0" }}>{previewMessage}</p>}
             </div>}
