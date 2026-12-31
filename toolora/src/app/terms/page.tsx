@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -8,8 +9,8 @@ export const metadata: Metadata = {
 export default function TermsPage() {
   return (
     <main style={{ minHeight: "100vh", background: "#f7f9f7", color: "#17211e", fontFamily: "Inter,system-ui,sans-serif" }}>
-      <header style={{ padding: "22px max(22px,calc((100% - 900px)/2)", background: "#fff", borderBottom: "1px solid #e5ece7" }}>
-        <a href="/" style={{ color: "#176b50", fontWeight: 850, fontSize: 22, textDecoration: "none" }}>toolora</a>
+      <header style={{ padding: "22px max(22px, calc((100% - 900px) / 2))", background: "#fff", borderBottom: "1px solid #e5ece7" }}>
+        <Link href="/" style={{ color: "#176b50", fontWeight: 850, fontSize: 22, textDecoration: "none" }}>toolora</Link>
       </header>
       <article style={{ maxWidth: 900, margin: "0 auto", padding: "56px 22px 90px", lineHeight: 1.8 }}>
         <p style={{ color: "#176b50", fontSize: 11, fontWeight: 850, letterSpacing: 1.5 }}>TOOLORA POLICIES</p>
@@ -29,7 +30,7 @@ export default function TermsPage() {
         <p>This is a preview service. Features may change, be unavailable or be withdrawn. The preview is provided without a promise of uninterrupted availability or fitness for a particular purpose, to the extent permitted by applicable law.</p>
         <h2>Liability and updates</h2>
         <p>To the extent permitted by law, you use the preview at your own risk. These terms will be revised before paid plans or production accounts are launched and should receive jurisdiction-specific legal review.</p>
-        <a href="/" style={{ color: "#176b50", fontWeight: 700 }}>Back to Toolora</a>
+        <a href="/" style={{ color: "#176b50", fontWeight: 700 }}>Back to Toolora</Link>
       </article>
     </main>
   );
