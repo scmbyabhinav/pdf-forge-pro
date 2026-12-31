@@ -293,7 +293,23 @@ export default function PdfToolsPage() {
     <main style={{ minHeight: "100vh", background: "#f7f9f7", color: "#17211e", fontFamily: "Inter,system-ui,sans-serif" }}>
       <header style={{ height: 68, background: "#fff", borderBottom: "1px solid #e6ece8", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 max(22px,calc((100% - 1160px)/2))" }}>
         <Link href="/" style={{ display: "flex", gap: 9, alignItems: "center", fontWeight: 850, fontSize: 22, letterSpacing: "-1px", color: "#176b50", textDecoration: "none" }}><span style={{ background: "#176b50", color: "#fff", borderRadius: 8, padding: "3px 8px", fontSize: 17 }}>T</span>toolora</Link>
-        <Link href="/" style={{ color: "#627169", fontSize: 13, textDecoration: "none" }}>All tools ↗</Link>
+        <nav className="workspace-nav" aria-label="Workspace navigation">
+          <details className="workspace-tools-menu">
+            <summary>Choose a tool <span aria-hidden="true">⌄</span></summary>
+            <div className="workspace-tools-dropdown">
+              <strong>PDF workspace</strong>
+              <p>Switch tasks without leaving your files behind.</p>
+              <div className="workspace-tool-options">
+                {tools.map((tool) => (
+                  <button type="button" key={tool.id} className={action === tool.id ? "workspace-tool-option active" : "workspace-tool-option"} onClick={() => { setAction(tool.id); setMessage(""); }}>
+                    <span className="workspace-tool-symbol">{tool.symbol}</span><span><b>{tool.title}</b><small>{tool.detail}</small></span>{action === tool.id ? <span aria-label="Selected">✓</span> : null}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </details>
+          <Link href="/" className="workspace-home-link">All tools ↗</Link>
+        </nav>
       </header>
 
       <div style={{ maxWidth: 1160, margin: "0 auto", padding: "36px 22px 70px" }}>
