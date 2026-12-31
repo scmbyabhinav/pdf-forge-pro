@@ -9,6 +9,7 @@ import {
   addPageNumbers,
   imagesToPdf,
   cropPdfPages,
+  deletePdfPages,
   extractPdfPages,
   mergePdfs,
   reorderPdfPages,
@@ -17,11 +18,12 @@ import {
   watermarkPdf,
 } from "@/engines/pdf/operations";
 
-type Action = "merge" | "split" | "extract" | "rotate" | "reorder" | "crop" | "watermark" | "numbers" | "image" | "imagePdf";
+type Action = "merge" | "split" | "extract" | "delete" | "rotate" | "reorder" | "crop" | "watermark" | "numbers" | "image" | "imagePdf";
 const tools: { id: Action; title: string; detail: string; symbol: string }[] = [
   { id: "merge", title: "Merge", detail: "Combine PDFs in your chosen order", symbol: "＋" },
   { id: "split", title: "Split", detail: "Create separate PDFs from ranges", symbol: "↗" },
   { id: "extract", title: "Extract pages", detail: "Save selected pages as a new PDF", symbol: "▤" },
+  { id: "delete", title: "Delete pages", detail: "Remove selected pages and save the rest", symbol: "−" },
   { id: "rotate", title: "Rotate", detail: "Turn selected pages", symbol: "↻" },
   { id: "reorder", title: "Reorder", detail: "Change the page sequence", symbol: "⇅" },
   { id: "crop", title: "Crop (advanced)", detail: "Set a page boundary using PDF-point coordinates", symbol: "⌗" },
@@ -70,7 +72,7 @@ export default function PdfToolsPage() {
     const requested = new URLSearchParams(window.location.search).get("tool");
     const routeActions: Record<string, Action> = {
       merge: "merge", split: "split", rotate: "rotate", reorder: "reorder",
-      watermark: "watermark", numbers: "numbers", image: "image", imagePdf: "imagePdf", extract: "extract", crop: "crop",
+      watermark: "watermark", numbers: "numbers", image: "image", imagePdf: "imagePdf", extract: "extract", delete: "delete", crop: "crop",
     };
     if (requested && routeActions[requested]) setAction(routeActions[requested]);
   }, []);
@@ -206,6 +208,7 @@ export default function PdfToolsPage() {
         if (files.length !== 1) throw new Error("This operation uses one PDF at a time.");
         const file = files[0];
         if (action === "extract") savePdf(await extractPdfPages(file, selection), "toolora-extracted.pdf");
+        else if (action === "delete") savePdf(await deletePdfPages(file, selection), "toolora-pages-deleted.pdf");
         else if (action === "split") {
           const outputs = await splitPdf(file, selection.split(";").map((part) => part.trim()).filter(Boolean));
           outputs.forEach((bytes, index) => savePdf(bytes, `toolora-part-${index + 1}.pdf`));
@@ -219,7 +222,7 @@ export default function PdfToolsPage() {
           const selectedPages = parsePageRanges(selection, pageCounts[0] ?? 0).map((index) => index + 1);
           const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
           pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.mjs";
-          const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
+          const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
           const pdf = await loadingTask.promise;
           try {
             for (const pageNumber of selectedPages) {
