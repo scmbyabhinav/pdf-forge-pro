@@ -101,19 +101,27 @@ export default function PdfToolsPage() {
   async function addFiles(incoming: File[]) {
     const pdfs = incoming.filter((file) => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"));
     if (!pdfs.length) { setMessage("Please choose PDF files."); return; }
+    const oversized = pdfs.find((file) => file.size > 100 * 1024 * 1024);
+    if (oversized) { setMessage("Each PDF must be 100 MB or smaller for this browser workspace."); return; }
     const next = action === "merge" ? [...files, ...pdfs] : [pdfs[pdfs.length - 1]];
-    setFiles(next);
+    if (next.length > 10) { setMessage("You can merge up to 10 PDF files at a time."); return; }
     setMessage("Reading PDF details…");
     try {
       const counts = await Promise.all(next.map(async (file) => {
-        const doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+        const header = new Uint8Array(await file.slice(0, 1024).arrayBuffer());
+        const headerText = new TextDecoder("latin1").decode(header);
+        if (!headerText.includes("%PDF-")) throw new Error("A selected file is not a valid PDF.");
+        const doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: false });
         return doc.getPageCount();
       }));
+      const totalPages = counts.reduce((sum, count) => sum + count, 0);
+      if (totalPages > 500) throw new Error("This workspace currently supports up to 500 pages across the selected files.");
+      setFiles(next);
       setPageCounts(counts);
       setMessage("");
-    } catch {
+    } catch (error) {
       setPageCounts([]);
-      setMessage("One file could not be read. It may be password-protected or damaged.");
+      setMessage(error instanceof Error ? error.message : "One file could not be read. It may be password-protected or damaged.");
     }
   }
 
@@ -137,6 +145,8 @@ export default function PdfToolsPage() {
   async function run() {
     setMessage("");
     if (!files.length) { setMessage("Add a PDF to get started."); return; }
+    if (files.some((file) => file.size > 100 * 1024 * 1024)) { setMessage("Each PDF must be 100 MB or smaller."); return; }
+    if (action === "reorder" && files[0] && order.split(",").length !== pageCounts[0]) { setMessage("Enter every page number exactly once in the desired order."); return; }
     setBusy(true);
     try {
       if (action === "merge") {
@@ -159,7 +169,7 @@ export default function PdfToolsPage() {
           x: Number(cropBox.x), y: Number(cropBox.y), width: Number(cropBox.width), height: Number(cropBox.height),
         }), "toolora-cropped.pdf");
       }
-      setMessage("Done — your browser has prepared the PDF download.");
+      setMessage(action === "split" ? "Done — your split PDF files are ready." : "Done — your browser has prepared the PDF download.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The PDF could not be processed.");
     } finally { setBusy(false); }
