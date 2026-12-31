@@ -23,7 +23,7 @@ export const tools: Tool[] = [
   { slug: "fill-sign", name: "Fill & sign", description: "Fill supported PDF form fields and place a drawn signature.", category: "Edit & sign", icon: "signature", status: "legacy", href: "/pdf-editor.html" },
   { slug: "redact-pdf", name: "Secure redaction", description: "Permanently remove selected content, with verification.", category: "Security", icon: "shield", status: "research" },
   { slug: "protect-pdf", name: "Protect PDF", description: "Password-protect PDFs with compatible encryption.", category: "Security", icon: "lock", status: "planned" },
-  { slug: "pdf-to-image", name: "PDF to image", description: "Export PDF pages as PNG or JPG images.", category: "Convert", icon: "image", status: "planned" },
+  { slug: "pdf-to-image", name: "PDF to image", description: "Export selected PDF pages as PNG images in your browser.", category: "Convert", icon: "image", status: "available", href: "/pdf-tools/" },
   { slug: "image-to-pdf", name: "Image to PDF", description: "Combine images into a PDF document.", category: "Convert", icon: "file-image", status: "planned" },
   { slug: "pdf-to-text", name: "PDF to text", description: "Extract selectable text from a PDF.", category: "Convert", icon: "file-text", status: "planned" },
   { slug: "ocr-pdf", name: "OCR PDF", description: "Recognize text in scanned pages using a local engine.", category: "OCR", icon: "scan", status: "research" },
