@@ -98,27 +98,32 @@ export default function PdfToolsPage() {
         const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
         pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.mjs";
         const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await file!.arrayBuffer()) });
-        const document = await loadingTask.promise;
-        const results: { page: number; image: string }[] = [];
-        const limit = Math.min(document.numPages, 12);
-        for (let pageNumber = 1; pageNumber <= limit; pageNumber += 1) {
-          if (cancelled) return;
-          const page = await document.getPage(pageNumber);
-          const viewport = page.getViewport({ scale: 0.34 });
-          const canvas = window.document.createElement("canvas");
-          canvas.width = Math.ceil(viewport.width);
-          canvas.height = Math.ceil(viewport.height);
-          const context = canvas.getContext("2d");
-          if (!context) continue;
-          await page.render({ canvas, canvasContext: context, viewport }).promise;
-          results.push({ page: pageNumber, image: canvas.toDataURL("image/jpeg", 0.78) });
-          page.cleanup();
+        try {
+          const document = await loadingTask.promise;
+          const results: { page: number; image: string }[] = [];
+          const limit = Math.min(document.numPages, 12);
+          for (let pageNumber = 1; pageNumber <= limit; pageNumber += 1) {
+            if (cancelled) return;
+            const page = await document.getPage(pageNumber);
+            const viewport = page.getViewport({ scale: 0.34 });
+            const canvas = window.document.createElement("canvas");
+            canvas.width = Math.ceil(viewport.width);
+            canvas.height = Math.ceil(viewport.height);
+            const context = canvas.getContext("2d");
+            if (!context) continue;
+            await page.render({ canvas, canvasContext: context, viewport }).promise;
+            results.push({ page: pageNumber, image: canvas.toDataURL("image/jpeg", 0.78) });
+            page.cleanup();
+            canvas.width = 0;
+            canvas.height = 0;
+          }
+          if (!cancelled) {
+            setPreviews(results);
+            setPreviewMessage(document.numPages > limit ? "Showing first " + limit + " of " + document.numPages + " pages." : "");
+          }
+        } finally {
+          await loadingTask.destroy().catch(() => undefined);
         }
-        if (!cancelled) {
-          setPreviews(results);
-          setPreviewMessage(document.numPages > limit ? "Showing first " + limit + " of " + document.numPages + " pages." : "");
-        }
-        await loadingTask.destroy();
       } catch {
         if (!cancelled) setPreviewMessage("Preview unavailable for this PDF. You can still try processing it.");
       }
