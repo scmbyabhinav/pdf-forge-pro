@@ -89,6 +89,10 @@ export default function PdfToolsPage() {
   const previewKey = useMemo(() => action + ":" + files.map((file) => file.name + ":" + file.size + ":" + file.lastModified).join("|"), [action, files]);
   const previews = previewState?.key === previewKey ? previewState.items : [];
   const previewMessage = previewState?.key === previewKey ? previewState.message : "";
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const totalPages = useMemo(() => pageCounts.reduce((sum, count) => sum + count, 0), [pageCounts]);
+  const needsSelection = !["merge", "reorder", "imagePdf"].includes(action);
   const selectedPreviewPages = useMemo(() => {
     if (!needsSelection || action === "imagePdf" || !pageCounts[0]) return new Set<number>();
     try { return new Set(parsePageRanges(selection, pageCounts[0]).map((page) => page + 1)); }
@@ -101,10 +105,6 @@ export default function PdfToolsPage() {
     setSelection(action === "split" ? ordered.join("; ") : ordered.join(", "));
     setMessage("");
   }
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const totalPages = useMemo(() => pageCounts.reduce((sum, count) => sum + count, 0), [pageCounts]);
-  const needsSelection = !["merge", "reorder", "imagePdf"].includes(action);
 
   useEffect(() => {
     let cancelled = false;
