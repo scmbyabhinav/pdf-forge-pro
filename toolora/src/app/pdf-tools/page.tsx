@@ -301,7 +301,7 @@ export default function PdfToolsPage() {
               <p>Switch tasks without leaving your files behind.</p>
               <div className="workspace-tool-options">
                 {tools.map((tool) => (
-                  <button type="button" key={tool.id} className={action === tool.id ? "workspace-tool-option active" : "workspace-tool-option"} onClick={() => { setAction(tool.id); setMessage(""); }}>
+                  <button type="button" key={tool.id} className={action === tool.id ? "workspace-tool-option active" : "workspace-tool-option"} onClick={(event) => { setAction(tool.id); setMessage(""); event.currentTarget.closest("details")?.removeAttribute("open"); }}>
                     <span className="workspace-tool-symbol">{tool.symbol}</span><span><b>{tool.title}</b><small>{tool.detail}</small></span>{action === tool.id ? <span aria-label="Selected">✓</span> : null}
                   </button>
                 ))}
