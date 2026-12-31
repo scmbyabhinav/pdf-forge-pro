@@ -15,6 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/watermark-pdf/", priority: 0.8, changeFrequency: "monthly" as const },
     { path: "/page-numbers/", priority: 0.8, changeFrequency: "monthly" as const },
     { path: "/pdf-to-image/", priority: 0.8, changeFrequency: "monthly" as const },
+    { path: "/image-to-pdf/", priority: 0.8, changeFrequency: "monthly" as const },
     { path: "/pdf-editor.html", priority: 0.8, changeFrequency: "monthly" as const },
   ];
 
