@@ -13,12 +13,12 @@ This tracker records implementation facts. A task is only marked complete after 
 - [x] 07. Add static-export-compatible robots route.
 - [x] 08. Add static-export-compatible sitemap route.
 - [x] 09. Add branded not-found page.
-- [x] 10. Upgrade Next.js 15.1.0 to patched 15.1.9 and align eslint-config-next.
+- [x] 10. Upgrade Next.js to patched 15.5.31 and PDF.js to 5.6.205 and align eslint-config-next.
 - [x] 11. Add site metadata, Open Graph and social-sharing defaults.
 - [x] 12. Document exact browser-local MVP scope and backend launch gates.
-- [ ] 13. Validate the FlatCompat ESLint migration and remove the `Plugin "" not found` warning.
+- [x] 13. Validate the FlatCompat ESLint migration and remove the `Plugin "" not found` warning.
 - [ ] 14. Generate and commit a reproducible npm lockfile.
-- [ ] 15. Review npm audit output and patch remaining relevant vulnerabilities.
+- [ ] 15. Review npm audit output and patch remaining relevant vulnerabilities after the framework/PDF.js security upgrade.
 
 ## Phase 2 — PDF MVP and output validation
 
