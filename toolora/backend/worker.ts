@@ -60,7 +60,7 @@ async function bearer(request: Request, env: Env) {
   return env.DB.prepare("SELECT users.id, users.email_normalized FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.revoked_at IS NULL AND sessions.expires_at>datetime('now')")
     .bind(tokenHash).first<{ id: string; email_normalized: string }>();
 }
-export default {
+const worker = {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const origin = request.headers.get("origin");
