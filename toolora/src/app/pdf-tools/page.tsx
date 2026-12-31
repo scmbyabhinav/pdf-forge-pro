@@ -36,6 +36,21 @@ function savePdf(bytes: Uint8Array, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
+function parsePageSelection(value: string, pageCount: number): number[] {
+  const selected = new Set<number>();
+  for (const rawPart of value.split(",")) {
+    const match = rawPart.trim().match(/^(\\d+)(?:\\s*-\\s*(\\d+))?$/);
+    if (!match) throw new Error(`Invalid page range: "${rawPart.trim()}". Use formats like 1, 2-4, 7.`);
+    const first = Number(match[1]);
+    const last = Number(match[2] ?? match[1]);
+    if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || first < 1 || last < first || last > pageCount) {
+      throw new RangeError(`Enter pages between 1 and ${pageCount}.`);
+    }
+    for (let page = first; page <= last; page += 1) selected.add(page);
+  }
+  return [...selected].sort((a, b) => a - b);
+}
+
 function formatSize(bytes: number) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
@@ -289,19 +304,4 @@ export default function PdfToolsPage() {
       <style jsx>{`.workspace-grid{grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr)}@media(max-width:760px){.workspace-grid{grid-template-columns:1fr!important}}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #a9d5b8;outline-offset:2px}`}</style>
     </main>
   );
-}function parsePageSelection(value: string, pageCount: number): number[] {
-  const selected = new Set<number>();
-  for (const rawPart of value.split(",")) {
-    const match = rawPart.trim().match(/^(\\d+)(?:\\s*-\\s*(\\d+))?$/);
-    if (!match) throw new Error(`Invalid page range: "${rawPart.trim()}". Use formats like 1, 2-4, 7.`);
-    const first = Number(match[1]);
-    const last = Number(match[2] ?? match[1]);
-    if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || first < 1 || last < first || last > pageCount) {
-      throw new RangeError(`Enter pages between 1 and ${pageCount}.`);
-    }
-    for (let page = first; page <= last; page += 1) selected.add(page);
-  }
-  return [...selected].sort((a, b) => a - b);
 }
-
-
