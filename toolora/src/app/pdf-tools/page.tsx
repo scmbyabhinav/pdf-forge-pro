@@ -89,8 +89,17 @@ export default function PdfToolsPage() {
         page: index + 1,
         image: URL.createObjectURL(file),
       }));
-      setPreviewState({ key: previewKey, items: imagePreviews, message: files.length > 12 ? "Showing first 12 of " + files.length + " images." : "" });
-      return () => imagePreviews.forEach((preview) => URL.revokeObjectURL(preview.image));
+      queueMicrotask(() => {
+        if (!cancelled) {
+          setPreviewState({ key: previewKey, items: imagePreviews, message: files.length > 12 ? "Showing first 12 of " + files.length + " images." : "" });
+        } else {
+          imagePreviews.forEach((preview) => URL.revokeObjectURL(preview.image));
+        }
+      });
+      return () => {
+        cancelled = true;
+        imagePreviews.forEach((preview) => URL.revokeObjectURL(preview.image));
+      };
     }
     const file = files[0];
     if (!file) return;
