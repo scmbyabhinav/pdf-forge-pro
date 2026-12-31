@@ -51,3 +51,26 @@
   .header-cta{margin-left:auto}
 }
 @media(max-width:390px){.brand{gap:6px;font-size:19px}.header-cta{font-size:9px;padding:9px}.tools-menu>summary{padding:8px}}
+
+/* Consistent PDF workspace shell and tool switcher */
+.workspace-nav{display:flex;align-items:center;gap:22px}
+.workspace-tools-menu{position:relative}
+.workspace-tools-menu>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;border:1px solid #dce9df;border-radius:9px;background:#f4faf5;color:#176b50;padding:10px 14px;font-size:12px;font-weight:750}
+.workspace-tools-menu>summary::-webkit-details-marker{display:none}
+.workspace-tools-menu>summary span{font-size:15px}
+.workspace-tools-dropdown{position:absolute;right:0;top:calc(100% + 12px);z-index:60;width:min(390px,calc(100vw - 28px));max-height:min(70vh,580px);overflow:auto;background:#fff;border:1px solid #e0e9e2;border-radius:14px;padding:17px;box-shadow:0 22px 60px rgba(20,49,32,.18)}
+.workspace-tools-dropdown>strong{font-size:14px}
+.workspace-tools-dropdown>p{font-size:10px;color:#738078;margin:5px 0 13px}
+.workspace-tool-options{display:grid;gap:5px}
+.workspace-tool-option{width:100%;display:flex;align-items:center;gap:10px;text-align:left;border:1px solid transparent;background:#fff;border-radius:8px;padding:9px;cursor:pointer;color:#26362d}
+.workspace-tool-option:hover{background:#f5faf6;border-color:#e0ece3}
+.workspace-tool-option.active{background:#eaf5ed;border-color:#c9e1d0;color:#176b50}
+.workspace-tool-symbol{width:30px;height:30px;display:grid;place-items:center;flex:none;border-radius:8px;background:#edf6ef;color:#176b50;font-size:17px}
+.workspace-tool-option>span:nth-child(2){display:grid;gap:3px;min-width:0}
+.workspace-tool-option b{font-size:11px}
+.workspace-tool-option small{font-size:9px;color:#7c8981;line-height:1.35}
+.workspace-home-link{font-size:12px;color:#627169}
+.workspace-home-link:hover{color:#176b50}
+.workspace-grid>section{min-width:0}
+.workspace-grid button:focus-visible,.workspace-tools-menu summary:focus-visible{outline:3px solid #8ac5a2;outline-offset:2px}
+@media(max-width:600px){.workspace-nav{gap:10px}.workspace-tools-menu>summary{font-size:10px;padding:9px 10px}.workspace-home-link{font-size:10px}.workspace-tools-dropdown{position:fixed;top:62px;right:10px;max-height:calc(100vh - 78px)}}
