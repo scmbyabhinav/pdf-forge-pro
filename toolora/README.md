@@ -22,11 +22,11 @@ Never send document contents, filenames, extracted text or signatures to analyti
 
 ## Current launch scope
 
-The currently implemented public MVP is browser-local. The PDF workspace supports merge, split, extract, rotate, reorder, watermark, page numbering and an advanced coordinate-based crop operation. Input validation currently limits individual PDFs to 100 MB, a merge batch to 10 PDFs and a combined selection to 500 pages. These are application guardrails, not a guarantee that every device can process every file within those limits.
+The currently implemented public MVP is browser-local. The PDF workspace supports merge, split, extract, rotate, reorder, watermark, page numbering, PDF-to-PNG export, JPG/PNG-to-PDF conversion and an advanced coordinate-based crop operation. Input validation currently limits individual PDFs to 100 MB, a merge batch to 10 PDFs and a combined selection to 500 pages. These are application guardrails, not a guarantee that every device can process every file within those limits.
 
 The browser-local MVP does not upload documents, require account creation, enforce a verified-email task quota, send result emails or take payment. Do not advertise those backend features as live until the Cloudflare Worker, D1 database, email provider and frontend integration have all been deployed and end-to-end tested.
 
-Compress, OCR, Office conversion, image conversion, password protection and secure redaction are not launch-ready unless and until they are implemented and independently tested. The feature directory labels these honestly.
+True PDF compression, OCR, Office conversion, password protection and secure redaction are not launch-ready unless and until they are implemented and independently tested. The feature directory labels these honestly.
 
 ## Deploy and validate
 
