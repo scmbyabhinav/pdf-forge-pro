@@ -18,7 +18,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/image-to-pdf/", priority: 0.8, changeFrequency: "monthly" as const },
     { path: "/privacy/", priority: 0.4, changeFrequency: "yearly" as const },
     { path: "/terms/", priority: 0.4, changeFrequency: "yearly" as const },
-    { path: "/pdf-editor.html", priority: 0.8, changeFrequency: "monthly" as const },
   ];
 
   return routes.map((route) => ({
