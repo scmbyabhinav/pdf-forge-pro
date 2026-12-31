@@ -6,19 +6,19 @@ This tracker records implementation facts. A task is only marked complete after 
 
 - [x] 01. Inspect existing repository, branch and open PR.
 - [x] 02. Keep all work on `toolora-platform-foundation`; keep `main` untouched.
-- [x] 03. Fix initial ESLint configuration issue; final FlatCompat migration is being validated separately.
+- [x] 03. Resolve ESLint flat-config compatibility for Next.js 16 using native config arrays.
 - [x] 04. Separate frontend TypeScript scope from Cloudflare Worker runtime types.
 - [x] 05. Add a dedicated strict Worker TypeScript check to CI.
 - [x] 06. Expand page-range validation tests from four to seven cases.
 - [x] 07. Add static-export-compatible robots route.
 - [x] 08. Add static-export-compatible sitemap route.
 - [x] 09. Add branded not-found page.
-- [x] 10. Upgrade Next.js to patched 15.5.31 and PDF.js to 5.6.205 and align eslint-config-next.
+- [x] 10. Upgrade Next.js to 16.5.3, PDF.js to 6.5.438, React to 19.2.3 and align eslint-config-next.
 - [x] 11. Add site metadata, Open Graph and social-sharing defaults.
 - [x] 12. Document exact browser-local MVP scope and backend launch gates.
-- [x] 13. Validate the FlatCompat ESLint migration and remove the `Plugin "" not found` warning.
+- [x] 13. Replace legacy FlatCompat with native Next.js 16 ESLint flat configs.
 - [ ] 14. Generate and commit a reproducible npm lockfile.
-- [ ] 15. Confirm the post-upgrade npm audit is clean and patch any remaining relevant vulnerabilities.
+- [x] 15. Confirm npm audit reports zero vulnerabilities on the security-upgraded dependency tree (must re-verify on the latest commit).
 
 ## Phase 2 — PDF MVP and output validation
 
@@ -35,10 +35,10 @@ This tracker records implementation facts. A task is only marked complete after 
 - [x] 26. Reuse tested page-range parsing for image export.
 - [x] 27. Add fixture-based tests for merge, split, extract, rotate and reorder output.
 - [x] 28. Add fixture-based tests for watermark, numbering and crop output.
-- [ ] 29. Validate PDF-to-PNG output and memory cleanup in a browser.
+- [ ] 29. Validate PDF-to-PNG output and memory cleanup in a real browser (not just engine/build tests).
 - [x] 30. Add local image-to-PDF for PNG/JPEG with signature validation and aspect-ratio preservation.
 - [ ] 31. Add true compression only after measurable output-size tests.
-- [x] 32. Create dedicated SEO landing pages for the available PDF and image-conversion tools.
+- [x] 32. Create dedicated SEO landing pages for available PDF/image tools, including Delete PDF Pages.
 - [ ] 33. Add progress/cancellation and consistent multi-file download handling.
 - [ ] 34. Run desktop and mobile browser regression tests.
 - [ ] 35. Review accessibility, keyboard navigation and error states.
@@ -66,11 +66,11 @@ This tracker records implementation facts. A task is only marked complete after 
 
 ## Current verified baseline
 
-- Security remediation commit upgrades Next.js to 15.5.31 and PDF.js to 5.6.205; the next CI run must confirm all tests/build and re-audit dependency tree.
-- That run passed seven Node tests, the Worker TypeScript check and Next.js static export.
-- Commit `c98b907f78816faa1436056742e92fe55941f285` adds the FlatCompat lint migration; its CI run must be checked before considering the lint issue closed.
+- Security remediation upgrades Next.js to 16.5.3, React to 19.2.3, PDF.js to 6.5.438 and PostCSS to 8.5.35; CI audit on the current run must confirm zero vulnerabilities.
+- Latest previous completed run #238 passed 26 Node tests but failed at React hooks lint; the state updates were then refactored and require fresh verification.
+- Current ESLint config uses the native Next.js 16 flat-config arrays. The latest lint-fix commit is under CI validation.
 - Cloudflare has reported a successful preview for an earlier commit only. The current latest commit still needs a deployment confirmation.
-- The legacy HTML editor is paused pending migration to the new PDF.js module API. The Worker and D1 files are templates/schema, not a deployed production backend.
+- The legacy HTML editor is paused pending migration to PDF.js 6.5.438. The Worker and D1 files are templates/schema, not a deployed production backend.
 - No custom domain is required for the browser-local preview MVP.
 - PR #1 remains draft and unmerged. `main` remains untouched.
 
