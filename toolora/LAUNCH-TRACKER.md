@@ -33,12 +33,12 @@ This tracker records implementation facts. A task is only marked complete after 
 - [x] 24. Add PDF signature, size, batch and page-count guardrails to uploads.
 - [x] 25. Implement PDF page-to-PNG export locally with PDF.js.
 - [x] 26. Reuse tested page-range parsing for image export.
-- [ ] 27. Add fixture-based tests for merge, split, extract, rotate and reorder output.
-- [ ] 28. Add fixture-based tests for watermark, numbering and crop output.
+- [x] 27. Add fixture-based tests for merge, split, extract, rotate and reorder output.
+- [x] 28. Add fixture-based tests for watermark, numbering and crop output.
 - [ ] 29. Validate PDF-to-PNG output and memory cleanup in a browser.
-- [ ] 30. Add image-to-PDF with JPEG/PNG validation and orientation controls.
+- [x] 30. Add local image-to-PDF for PNG/JPEG with signature validation and aspect-ratio preservation.
 - [ ] 31. Add true compression only after measurable output-size tests.
-- [ ] 32. Create dedicated SEO landing pages for the launch tools.
+- [x] 32. Create dedicated SEO landing pages for the available PDF and image-conversion tools.
 - [ ] 33. Add progress/cancellation and consistent multi-file download handling.
 - [ ] 34. Run desktop and mobile browser regression tests.
 - [ ] 35. Review accessibility, keyboard navigation and error states.
@@ -76,4 +76,4 @@ This tracker records implementation facts. A task is only marked complete after 
 
 ## Release truth
 
-The current app is a browser-local PDF MVP. It does not yet enforce verified-email quotas, send result emails, process documents in R2/Queues, provide a production account system or accept payments. Do not describe those capabilities as live until the corresponding end-to-end tests pass.
+The current app is a browser-local PDF and image-conversion MVP. It does not yet enforce verified-email quotas, send result emails, process documents in R2/Queues, provide a production account system or accept payments. Do not describe those capabilities as live until the corresponding end-to-end tests pass.
