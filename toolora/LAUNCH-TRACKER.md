@@ -18,7 +18,7 @@ This tracker records implementation facts. A task is only marked complete after 
 - [x] 12. Document exact browser-local MVP scope and backend launch gates.
 - [x] 13. Replace legacy FlatCompat with native Next.js 16 ESLint flat configs.
 - [ ] 14. Generate and commit a reproducible npm lockfile.
-- [x] 15. Confirm npm audit reports zero vulnerabilities on the security-upgraded dependency tree (must re-verify on the latest commit).
+- [x] 15. Confirm npm audit reports zero vulnerabilities on the security-upgraded dependency tree (run #253).
 
 ## Phase 2 — PDF MVP and output validation
 
@@ -66,10 +66,10 @@ This tracker records implementation facts. A task is only marked complete after 
 
 ## Current verified baseline
 
-- Security remediation upgrades Next.js to 16.5.3, React to 19.2.3, PDF.js to 6.5.438 and PostCSS to 8.5.35; CI audit on the current run must confirm zero vulnerabilities.
-- Latest completed verification before ZIP addition: run #248 passed 28 tests, npm audit (0 vulnerabilities), ESLint, Worker type-check and static export.
+- Security remediation upgrades Next.js to 16.5.3, React to 19.2.3, PDF.js to 6.5.438, PostCSS to 8.5.35 and JSZip to 3.10.1; run #253 reports zero npm vulnerabilities.
+- Latest completed verification: run #253 passed 30 tests, npm audit (0 vulnerabilities), ESLint, Worker type-check and static export.
 - Current ESLint config uses native Next.js 16 flat-config arrays; the dedicated lint step passed in run #248.
-- Cloudflare confirmed the preview deployment for commit `7e68300`; later ZIP changes are awaiting a new deployment confirmation.
+- Cloudflare confirmed a successful preview for commit `ee4dca6` containing the ZIP feature; the tracker-only follow-up commit does not change runtime code.
 - The legacy HTML editor is paused pending migration to PDF.js 6.5.438. The Worker and D1 files are templates/schema, not a deployed production backend.
 - No custom domain is required for the browser-local preview MVP.
 - PR #1 remains draft and unmerged. `main` remains untouched.
