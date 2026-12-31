@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { tools, categories, type FeatureStatus } from "@/data/feature-registry";
 
 const statusLabel: Record<FeatureStatus, string> = {
@@ -31,7 +32,7 @@ export default function Home() {
   return (
     <main className="site-shell">
       <header className="site-header">
-        <a className="brand" href="/" aria-label="Toolora home"><span className="brand-symbol">t.</span><span>toolora</span></a>
+        <Link className="brand" href="/" aria-label="Toolora home"><span className="brand-symbol">t.</span><span>toolora</span></Link>
         <nav className="main-nav" aria-label="Main navigation">
           <a href="#popular">Popular tools</a><a href="#all-tools">All tools</a><a href="#why-toolora">Why Toolora</a>
         </nav>
@@ -112,7 +113,7 @@ export default function Home() {
       </section>
 
       <footer className="site-footer" id="coming-soon">
-        <div className="footer-main"><a className="brand footer-brand" href="/"><span className="brand-symbol">t.</span><span>toolora</span></a><p>Everyday document tasks, made simpler.</p><a href="#all-tools">Explore tools</a><a href="/pdf-editor.html">PDF editor</a></div>
+        <div className="footer-main"><Link className="brand footer-brand" href="/"><span className="brand-symbol">t.</span><span>toolora</span></Link><p>Everyday document tasks, made simpler.</p><a href="#all-tools">Explore tools</a><a href="/pdf-editor.html">PDF editor</a></div>
         <div className="footer-bottom"><span>© {new Date().getFullYear()} Toolora</span><span>Built for useful work. Designed with care.</span></div>
       </footer>
     </main>
