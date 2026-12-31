@@ -17,7 +17,7 @@ This tracker records implementation facts. A task is only marked complete after 
 - [x] 11. Add site metadata, Open Graph and social-sharing defaults.
 - [x] 12. Document exact browser-local MVP scope and backend launch gates.
 - [x] 13. Replace legacy FlatCompat with native Next.js 16 ESLint flat configs.
-- [ ] 14. Generate and commit a reproducible npm lockfile.
+- [x] 14. Generate and commit reproducible npm lockfile v3; CI now installs with `npm ci`.
 - [x] 15. Confirm npm audit reports zero vulnerabilities on the security-upgraded dependency tree (run #253).
 
 ## Phase 2 — PDF MVP and output validation
@@ -67,7 +67,7 @@ This tracker records implementation facts. A task is only marked complete after 
 ## Current verified baseline
 
 - Security remediation upgrades Next.js to 16.5.3, React to 19.2.3, PDF.js to 6.5.438, PostCSS to 8.5.35 and JSZip to 3.10.1; run #253 reports zero npm vulnerabilities.
-- Latest completed verification: run #253 passed 30 tests, npm audit (0 vulnerabilities), ESLint, Worker type-check and static export.
+- Latest completed verification before lockfile: run #253 passed 30 tests, npm audit (0 vulnerabilities), ESLint, Worker type-check and static export. The generated 235 KB lockfile is committed; the new `npm ci` pipeline is validating it.
 - Current ESLint config uses native Next.js 16 flat-config arrays; the dedicated lint step passed in run #248.
 - Cloudflare confirmed a successful preview for commit `ee4dca6` containing the ZIP feature; the tracker-only follow-up commit does not change runtime code.
 - The legacy HTML editor is paused pending migration to PDF.js 6.5.438. The Worker and D1 files are templates/schema, not a deployed production backend.
