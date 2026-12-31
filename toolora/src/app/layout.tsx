@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./toolora.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://toolora-preview.pages.dev"),
@@ -28,7 +29,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en">
       <head>
-        <link rel="stylesheet" href="/toolora.css?v=2" />
         <meta name="theme-color" content="#f7faf8" />
       </head>
       <body>{children}</body>
