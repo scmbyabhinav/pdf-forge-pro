@@ -31,7 +31,7 @@ export default function PrivacyPage() {
         <h2>Changes and contact</h2>
         <p>This notice will be updated when account, email, analytics, payment or server-side processing features are introduced. A dedicated support contact will be published before the public production launch.</p>
         <p style={{ color: "#7b8981", fontSize: 13, marginTop: 38 }}>This preview notice is informational and should receive a jurisdiction-specific legal review before commercial launch.</p>
-        <a href="/" style={{ color: "#176b50", fontWeight: 700 }}>Back to Toolora</Link>
+        <Link href="/" style={{ color: "#176b50", fontWeight: 700 }}>Back to Toolora</Link>
       </article>
     </main>
   );
