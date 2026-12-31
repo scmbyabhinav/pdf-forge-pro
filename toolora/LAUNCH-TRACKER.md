@@ -66,11 +66,11 @@ This tracker records implementation facts. A task is only marked complete after 
 
 ## Current verified baseline
 
-- Latest confirmed green CI before the security upgrade: run #178, which passed 22 tests, Worker type-check and static export; its audit found seven advisories and prompted the Next.js/PDF.js upgrade.
+- Security remediation commit upgrades Next.js to 15.5.31 and PDF.js to 5.6.205; the next CI run must confirm all tests/build and re-audit dependency tree.
 - That run passed seven Node tests, the Worker TypeScript check and Next.js static export.
 - Commit `c98b907f78816faa1436056742e92fe55941f285` adds the FlatCompat lint migration; its CI run must be checked before considering the lint issue closed.
 - Cloudflare has reported a successful preview for an earlier commit only. The current latest commit still needs a deployment confirmation.
-- The Worker and D1 files are templates/schema, not a deployed production backend.
+- The legacy HTML editor is paused pending migration to the new PDF.js module API. The Worker and D1 files are templates/schema, not a deployed production backend.
 - No custom domain is required for the browser-local preview MVP.
 - PR #1 remains draft and unmerged. `main` remains untouched.
 
