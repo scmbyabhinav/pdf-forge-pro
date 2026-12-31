@@ -95,7 +95,7 @@ export default function PdfToolsPage() {
   const needsSelection = !["merge", "reorder", "imagePdf"].includes(action);
   const selectedPreviewPages = useMemo(() => {
     if (!needsSelection || action === "imagePdf" || !pageCounts[0]) return new Set<number>();
-    try { return new Set(parsePageRanges(selection, pageCounts[0]).map((page) => page + 1)); }
+    try { return new Set(parsePageRanges(selection.replace(/;/g, ","), pageCounts[0]).map((page) => page + 1)); }
     catch { return new Set<number>(); }
   }, [action, needsSelection, pageCounts, selection]);
   function togglePreviewPage(page: number) {
