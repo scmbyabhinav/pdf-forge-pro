@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -8,8 +9,8 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <main style={{ minHeight: "100vh", background: "#f7f9f7", color: "#17211e", fontFamily: "Inter,system-ui,sans-serif" }}>
-      <header style={{ padding: "22px max(22px,calc((100% - 900px)/2)", background: "#fff", borderBottom: "1px solid #e5ece7" }}>
-        <a href="/" style={{ color: "#176b50", fontWeight: 850, fontSize: 22, textDecoration: "none" }}>toolora</a>
+      <header style={{ padding: "22px max(22px, calc((100% - 900px) / 2))", background: "#fff", borderBottom: "1px solid #e5ece7" }}>
+        <Link href="/" style={{ color: "#176b50", fontWeight: 850, fontSize: 22, textDecoration: "none" }}>toolora</Link>
       </header>
       <article style={{ maxWidth: 900, margin: "0 auto", padding: "56px 22px 90px", lineHeight: 1.8 }}>
         <p style={{ color: "#176b50", fontSize: 11, fontWeight: 850, letterSpacing: 1.5 }}>TOOLORA POLICIES</p>
@@ -30,7 +31,7 @@ export default function PrivacyPage() {
         <h2>Changes and contact</h2>
         <p>This notice will be updated when account, email, analytics, payment or server-side processing features are introduced. A dedicated support contact will be published before the public production launch.</p>
         <p style={{ color: "#7b8981", fontSize: 13, marginTop: 38 }}>This preview notice is informational and should receive a jurisdiction-specific legal review before commercial launch.</p>
-        <a href="/" style={{ color: "#176b50", fontWeight: 700 }}>Back to Toolora</a>
+        <a href="/" style={{ color: "#176b50", fontWeight: 700 }}>Back to Toolora</Link>
       </article>
     </main>
   );
