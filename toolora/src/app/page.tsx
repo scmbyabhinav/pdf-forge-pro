@@ -9,6 +9,7 @@ const statusLabel: Record<FeatureStatus, string> = {
   available: "Available now",
   planned: "Coming soon",
   research: "In development",
+  limited: "Advanced tool",
 };
 
 const icon: Record<string, string> = {
