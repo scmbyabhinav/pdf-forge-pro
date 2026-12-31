@@ -42,6 +42,13 @@ This directory defines the backend boundary for email-based identity, free-task 
 6. Delete input/output objects after delivery or at the 2-hour hard expiry. Failed jobs refund reserved quota.
 7. Record metadata-only status and timings; never log document content.
 
+## Security notes for the current Worker draft
+- CORS is restricted to the configured APP_ORIGIN; requests carrying a different Origin are rejected.
+- Verification codes are consumed with a conditional update so concurrent valid requests cannot both establish sessions.
+- The Worker uses a minimal D1 interface type locally; install Cloudflare Worker type definitions and add a dedicated Worker typecheck before production deployment.
+- The current per-email challenge throttle is not an IP/Turnstile abuse control. Add edge-level abuse protection before public release.
+- Email challenge rows should be expired and periodically pruned. Provider/domain verification is still required for branded production sending.
+
 ## Not production-ready yet
 This is an architecture and data-schema foundation, not a deployed API. It does not yet process jobs, send email, verify email addresses, enforce quotas, charge cards or delete R2 objects. Those capabilities require the Worker implementation, Cloudflare bindings, a transactional email provider, payment-provider account/configuration, secrets and integration tests. Do not display the proposed privacy retention promises on the live site until the deletion worker and provider retention behavior have been verified.
 
