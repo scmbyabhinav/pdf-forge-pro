@@ -30,7 +30,7 @@ export default function TermsPage() {
         <p>This is a preview service. Features may change, be unavailable or be withdrawn. The preview is provided without a promise of uninterrupted availability or fitness for a particular purpose, to the extent permitted by applicable law.</p>
         <h2>Liability and updates</h2>
         <p>To the extent permitted by law, you use the preview at your own risk. These terms will be revised before paid plans or production accounts are launched and should receive jurisdiction-specific legal review.</p>
-        <a href="/" style={{ color: "#176b50", fontWeight: 700 }}>Back to Toolora</Link>
+        <Link href="/" style={{ color: "#176b50", fontWeight: 700 }}>Back to Toolora</Link>
       </article>
     </main>
   );
