@@ -4,10 +4,10 @@ import { useMemo, useState } from "react";
 import { tools, categories, type FeatureStatus } from "@/data/feature-registry";
 
 const statusLabel: Record<FeatureStatus, string> = {
-  legacy: "Editor module",
-  available: "Available",
-  planned: "Planned",
-  research: "In research",
+  legacy: "Editor",
+  available: "Ready to use",
+  planned: "Coming soon",
+  research: "In development",
 };
 
 const glyphs: Record<string, string> = {
@@ -29,39 +29,39 @@ export default function Home() {
     <main className="shell">
       <header className="topbar">
         <a className="brand" href="/" aria-label="Toolora home"><span className="brand-mark">T</span> toolora</a>
-        <nav className="top-links"><a href="#tools">All tools</a><a href="#privacy">Privacy-first</a><a className="editor-link" href="/pdf-editor.html">Open PDF editor ↗</a></nav>
+        <nav className="top-links" aria-label="Main navigation"><a href="#tools">Explore tools</a><a href="#privacy">Privacy</a><a className="editor-link" href="/pdf-editor.html">Open PDF editor ↗</a></nav>
       </header>
 
       <section className="hero">
-        <div className="eyebrow"><span className="pulse" /> YOUR DOCUMENT WORKSPACE</div>
-        <h1>Every file. Every task.<br /><span>One simple workspace.</span></h1>
-        <p>PDF editing, conversion and everyday tools — processed in your browser, with no account required.</p>
-        <div className="search-wrap"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search  tools… e.g. merge, rotate, image" aria-label="Search tools" /><kbd>⌘ K</kbd></div>
-        <div className="trust-row"><span>✓ Files stay on your device during local processing</span><span>✓ No paid APIs</span><span>✓ No sign-up</span></div>
+        <div className="eyebrow"><span className="pulse" /> SIMPLE TOOLS. MORE TIME FOR WHAT MATTERS.</div>
+        <h1>Get everyday document work<br /><span>done without the hassle.</span></h1>
+        <p>Useful PDF and productivity tools in one clear workspace. No account needed to get started.</p>
+        <label className="search-wrap"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="What would you like to do? Try “merge PDF”" aria-label="Search tools" /></label>
+        <div className="trust-row"><span>✓ Browser-based tools</span><span>✓ No sign-up required</span><span>✓ Local processing for supported tasks</span></div>
       </section>
 
       <section className="tools-section" id="tools">
-        <div className="section-heading"><div><div className="eyebrow muted">TOOL DIRECTORY</div><h2>Find your tool</h2></div><span className="count">{visibleTools.length} tools</span></div>
-        <div className="filters" role="tablist" aria-label="Tool categories">
-          {categories.map((item) => <button key={item} className={category === item ? "filter active" : "filter"} onClick={() => setCategory(item)}>{item}</button>)}
+        <div className="section-heading"><div><div className="eyebrow muted">TOOL DIRECTORY</div><h2>What do you need to get done?</h2></div><span className="count">{visibleTools.length} tools</span></div>
+        <div className="filters" role="group" aria-label="Filter tools by category">
+          {categories.map((item) => <button type="button" key={item} className={category === item ? "filter active" : "filter"} aria-pressed={category === item} onClick={() => setCategory(item)}>{item}</button>)}
         </div>
         <div className="tool-grid">
           {visibleTools.map((tool) => <a className="tool-card" href={tool.href ?? "#roadmap"} key={tool.slug}>
-            <span className="tool-icon">{glyphs[tool.icon] ?? "◈"}</span>
+            <span className="tool-icon" aria-hidden="true">{glyphs[tool.icon] ?? "◈"}</span>
             <span className="tool-status">{statusLabel[tool.status]}</span>
             <strong>{tool.name}</strong><span className="tool-description">{tool.description}</span>
-            <span className="card-arrow">↗</span>
+            <span className="card-arrow" aria-hidden="true">↗</span>
           </a>)}
         </div>
-        {visibleTools.length === 0 && <div className="empty-result">No matching tools yet. Try another search.</div>}
+        {visibleTools.length === 0 && <div className="empty-result" role="status">No matching tools found. Try a different search.</div>}
       </section>
 
       <section className="editor-banner" id="roadmap">
-        <div><div className="eyebrow">THE TOOLORA EDITOR</div><h2>More than a PDF viewer.</h2><p>Keep using the existing Toolora editor while Toolora’s full workspace evolves around it.</p></div>
-        <a href="/pdf-editor.html">Open editor <span>↗</span></a>
+        <div><div className="eyebrow">TOOLORA PDF EDITOR</div><h2>Your documents. Your workspace.</h2><p>Open a PDF to read, annotate, add text or images, and make supported edits directly in your browser.</p></div>
+        <a href="/pdf-editor.html">Open PDF editor <span>↗</span></a>
       </section>
 
-      <footer id="privacy"><div className="brand"><span className="brand-mark">T</span> toolora</div><p>Local-first document tools. No uploads for browser-side operations.</p><span className="footer-note">Tool availability and file-size limits depend on the tool and your device.</span></footer>
+      <footer id="privacy"><div className="brand"><span className="brand-mark">T</span> toolora</div><p>Practical tools, with privacy-conscious browser processing.</p><span className="footer-note">Features are labelled by availability. File and device limits may apply.</span></footer>
     </main>
   );
 }
