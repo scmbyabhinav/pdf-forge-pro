@@ -24,7 +24,7 @@ export const tools: Tool[] = [
   { slug: "redact-pdf", name: "Secure redaction", description: "Permanently remove selected content, with verification.", category: "Security", icon: "shield", status: "research" },
   { slug: "protect-pdf", name: "Protect PDF", description: "Password-protect PDFs with compatible encryption.", category: "Security", icon: "lock", status: "planned" },
   { slug: "pdf-to-image", name: "PDF to image", description: "Export selected PDF pages as PNG images in your browser.", category: "Convert", icon: "image", status: "available", href: "/pdf-to-image/" },
-  { slug: "image-to-pdf", name: "Image to PDF", description: "Combine images into a PDF document.", category: "Convert", icon: "file-image", status: "planned" },
+  { slug: "image-to-pdf", name: "Image to PDF", description: "Combine JPG and PNG images into a PDF in your browser.", category: "Convert", icon: "file-image", status: "available", href: "/image-to-pdf/" },
   { slug: "pdf-to-text", name: "PDF to text", description: "Extract selectable text from a PDF.", category: "Convert", icon: "file-text", status: "planned" },
   { slug: "ocr-pdf", name: "OCR PDF", description: "Recognize text in scanned pages using a local engine.", category: "OCR", icon: "scan", status: "research" },
   { slug: "image-tools", name: "Image studio", description: "Resize, crop, convert, compress and watermark images.", category: "Image studio", icon: "image", status: "planned" },
