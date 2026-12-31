@@ -22,7 +22,7 @@ Never send document contents, filenames, extracted text or signatures to analyti
 
 ## Current launch scope
 
-The currently implemented public MVP is browser-local. The PDF workspace supports merge, split, extract, rotate, reorder, watermark, page numbering, PDF-to-PNG export, JPG/PNG-to-PDF conversion and an advanced coordinate-based crop operation. Input validation currently limits individual PDFs to 100 MB, a merge batch to 10 PDFs and a combined selection to 500 pages. These are application guardrails, not a guarantee that every device can process every file within those limits.
+The currently implemented public MVP is browser-local. The PDF workspace supports merge, split, extract, delete pages, rotate, reorder, watermark, page numbering, PDF-to-PNG export, JPG/PNG-to-PDF conversion and an advanced coordinate-based crop operation. Input validation currently limits individual PDFs to 100 MB, a merge batch to 10 PDFs and a combined selection to 500 pages. These are application guardrails, not a guarantee that every device can process every file within those limits.
 
 The browser-local MVP does not upload documents, require account creation, enforce a verified-email task quota, send result emails or take payment. Do not advertise those backend features as live until the Cloudflare Worker, D1 database, email provider and frontend integration have all been deployed and end-to-end tested.
 
@@ -33,14 +33,14 @@ True PDF compression, OCR, Office conversion, password protection and secure red
 - Pages project root: `toolora`
 - Build command: `npm run build`
 - Output directory: `out`
-- CI checks: `npm test`, `npm run typecheck:worker`, `npm run build`
+- CI checks: `npm test`, `npm run lint`, `npm run typecheck:worker`, `npm run build`
 - Worker configuration template: `backend/wrangler.toml`
 - D1 migration: `backend/migrations/0001_initial.sql`
 
 The Worker manifest is a template. Replace its D1 database ID and configure the Resend API key as an encrypted Cloudflare Worker secret before deploying the API. Do not commit secrets. The Worker is not production-ready until rate limiting/Turnstile, integration tests, session lifecycle, quota reservation, job processing, file cleanup and privacy review are complete.
 
 ## Local vendor assets
-The production build runs `scripts/copy-vendor.mjs` to copy PDF.js 5.6.205 ES-module renderer/worker assets and pdf-lib 1.17.1 into `public/vendor`. The supported workspace imports the same-origin PDF.js module and uses its matching worker; no runtime CDN is needed. The initial page load still requires internet to fetch the site itself, but after assets are cached/downloaded, document operations run locally.
+The production build runs `scripts/copy-vendor.mjs` to copy PDF.js 6.5.438 ES-module renderer/worker assets and pdf-lib 1.17.1 into `public/vendor`. The supported workspace imports the same-origin PDF.js module and uses its matching worker; no runtime CDN is needed. The initial page load still requires internet to fetch the site itself, but after assets are cached/downloaded, document operations run locally.
 
 ## Browser PDF engine module
-`src/engines/pdf/operations.ts` now provides browser-side merge, split, extract, rotate and reorder functions using pdf-lib. The shared page-range parser is validated by Node's built-in test runner. These functions are engine primitives; the next UI step is to wire them to tool-specific routes and add PDF fixture-based export tests.
+`src/engines/pdf/operations.ts` provides browser-side merge, split, extract, delete, rotate, reorder, watermark, page numbering, crop and JPG/PNG-to-PDF functions using pdf-lib. PDF-to-PNG uses PDF.js 6.5.438 and its matching local ES-module worker. The test suite creates PDF and PNG fixtures and verifies actual output files can be reopened. The advanced editor remains paused while it is migrated to the current PDF.js module API.
