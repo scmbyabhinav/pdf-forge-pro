@@ -82,6 +82,7 @@ export default function PdfToolsPage() {
   const [startAt, setStartAt] = useState("1");
   const [cropBox, setCropBox] = useState({ x: "0", y: "0", width: "500", height: "700" });
   const [busy, setBusy] = useState(false);
+  const [processingStep, setProcessingStep] = useState("");
   const [message, setMessage] = useState("");
   const [dragging, setDragging] = useState(false);
   const [previewState, setPreviewState] = useState<{ key: string; items: { page: number; image: string }[]; message: string } | null>(null);
@@ -219,7 +220,9 @@ export default function PdfToolsPage() {
     if (files.some((file) => file.size > 100 * 1024 * 1024)) { setMessage("Each PDF must be 100 MB or smaller."); return; }
     if (action === "reorder" && files[0] && order.split(",").length !== pageCounts[0]) { setMessage("Enter every page number exactly once in the desired order."); return; }
     setBusy(true);
+    setProcessingStep("Preparing files in your browser…");
     try {
+      setProcessingStep(action === "image" ? "Rendering PDF pages into images…" : action === "split" ? "Creating PDF sections…" : action === "merge" ? "Combining PDF documents…" : action === "imagePdf" ? "Building a PDF from your images…" : "Applying your changes…");
       if (action === "imagePdf") {
         const imageInputs = files.map((file) => ({
           data: file,
@@ -282,7 +285,7 @@ export default function PdfToolsPage() {
       setMessage(action === "split" ? "Done — your split PDF files are ready." : action === "image" ? "Done — your PNG page images are ready." : action === "imagePdf" ? "Done — your PDF made from images is ready." : "Done — your browser has prepared the PDF download.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The PDF could not be processed.");
-    } finally { setBusy(false); }
+    } finally { setBusy(false); setProcessingStep(""); }
   }
 
   const active = tools.find((tool) => tool.id === action)!;
@@ -330,11 +333,11 @@ export default function PdfToolsPage() {
               <span style={{ fontSize: 38, lineHeight: 1 }}>⇧</span>
               <strong style={{ marginTop: 12, fontSize: 16 }}>{action === "imagePdf" ? "Drop JPG or PNG images here" : "Drop PDF files here"}</strong>
               <span style={{ color: "#78867e", fontSize: 12, marginTop: 6 }}>or click to browse your device</span>
-              <span style={{ background: "#176b50", color: "#fff", borderRadius: 7, padding: "9px 15px", fontSize: 12, fontWeight: 750, marginTop: 15 }}>Choose PDF files</span>
+              <span style={{ background: "#176b50", color: "#fff", borderRadius: 7, padding: "9px 15px", fontSize: 12, fontWeight: 750, marginTop: 15 }}>{action === "imagePdf" ? "Choose images" : "Choose PDF files"}</span>
             </button>
             <input ref={inputRef} type="file" accept={action === "imagePdf" ? "image/png,image/jpeg,.png,.jpg,.jpeg" : "application/pdf,.pdf"} multiple={action === "merge" || action === "imagePdf"} onChange={(event) => { void addFiles(Array.from(event.target.files ?? [])); event.currentTarget.value = ""; }} style={{ display: "none" }} />
             {files.length > 0 && <div style={{ marginTop: 16 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#68766f", marginBottom: 8 }}><strong style={{ color: "#26342d" }}>Selected files ({files.length})</strong><span>{totalPages ? `${totalPages} pages total` : ""}</span></div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: 12, color: "#68766f", marginBottom: 8 }}><strong style={{ color: "#26342d" }}>Selected files ({files.length})</strong><span style={{ display: "flex", alignItems: "center", gap: 10 }}>{totalPages ? `${totalPages} pages total` : ""}<button type="button" onClick={() => { setFiles([]); setPageCounts([]); setPreviewState(null); setMessage(""); }} style={{ border: 0, background: "transparent", color: "#176b50", fontSize: 11, fontWeight: 750, cursor: "pointer" }}>Clear all</button></span></div>
               {files.map((file, index) => <div key={`${file.name}-${index}`} style={{ display: "flex", alignItems: "center", gap: 11, padding: "11px 12px", border: "1px solid #e8eee9", borderRadius: 9, marginTop: 7 }}>
                 <span style={{ fontSize: 21, color: "#c75b50" }}>▤</span><div style={{ minWidth: 0, flex: 1 }}><div style={{ fontSize: 13, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{file.name}</div><div style={{ color: "#859189", fontSize: 11, marginTop: 3 }}>{formatSize(file.size)}{pageCounts[index] ? ` · ${pageCounts[index]} pages` : ""}</div></div>
                 {action === "merge" && <div style={{ display: "flex", gap: 2 }}><button type="button" onClick={() => moveFile(index, -1)} disabled={index === 0} aria-label="Move file up" style={{ border: 0, background: "transparent", color: index === 0 ? "#cbd4ce" : "#62766a", cursor: index === 0 ? "default" : "pointer" }}>↑</button><button type="button" onClick={() => moveFile(index, 1)} disabled={index === files.length - 1} aria-label="Move file down" style={{ border: 0, background: "transparent", color: index === files.length - 1 ? "#cbd4ce" : "#62766a", cursor: index === files.length - 1 ? "default" : "pointer" }}>↓</button></div>}
@@ -365,7 +368,8 @@ export default function PdfToolsPage() {
             {action === "numbers" && <div style={{ marginBottom: 17 }}><label style={labelStyle} htmlFor="number-start">Start numbering at</label><input id="number-start" type="number" min="0" value={startAt} onChange={(event) => setStartAt(event.target.value)} style={fieldStyle} /></div>}
             {action === "crop" && <div style={{ marginBottom: 17 }}><label style={labelStyle}>Crop rectangle (PDF points)</label><div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>{(["x", "y", "width", "height"] as const).map((key) => <label key={key} style={{ fontSize: 11, color: "#6d7a73" }}>{key.toUpperCase()}<input type="number" min="0" value={cropBox[key]} onChange={(event) => setCropBox((current) => ({ ...current, [key]: event.target.value }))} style={{ ...fieldStyle, marginTop: 5, padding: 10 }} /></label>)}</div><p style={{ color: "#839087", fontSize: 11 }}>Coordinates use PDF points from the bottom-left. This advanced control does not provide a visual crop selector.</p></div>}
             {action === "merge" && <p style={{ color: "#77857d", fontSize: 12, lineHeight: 1.6 }}>Add two or more PDFs. Files will be combined in the order shown on the left.</p>}
-            <button type="button" onClick={() => void run()} disabled={busy || files.length === 0} style={{ width: "100%", padding: "14px 16px", border: 0, borderRadius: 9, background: busy || !files.length ? "#a8b9ae" : "#176b50", color: "#fff", fontWeight: 800, fontSize: 14, cursor: busy || !files.length ? "not-allowed" : "pointer", marginTop: 12 }}>{busy ? "Processing your PDF…" : `Process ${active.title}`}</button>
+            <button type="button" onClick={() => void run()} disabled={busy || files.length === 0} aria-busy={busy} style={{ width: "100%", padding: "14px 16px", border: 0, borderRadius: 9, background: busy || !files.length ? "#a8b9ae" : "#176b50", color: "#fff", fontWeight: 800, fontSize: 14, cursor: busy || !files.length ? "not-allowed" : "pointer", marginTop: 12 }}>{busy ? "Working on it…" : `Process ${active.title}`}</button>
+            {busy && <div role="status" aria-live="polite" style={{ marginTop: 12, padding: "11px 12px", borderRadius: 9, background: "#f1f8f3", border: "1px solid #dcece0" }}><div style={{ display: "flex", alignItems: "center", gap: 9, color: "#176b50", fontSize: 11, fontWeight: 750 }}><span className="workspace-spinner" aria-hidden="true" />{processingStep || "Processing locally…"}</div><div style={{ height: 4, borderRadius: 9, background: "#dcebe0", overflow: "hidden", marginTop: 9 }}><div className="workspace-progress-indeterminate" /></div><p style={{ margin: "7px 0 0", color: "#75847b", fontSize: 10 }}>Keep this tab open while your browser prepares the download.</p></div>}
             {message && <p role="status" aria-live="polite" style={{ margin: "13px 0 0", fontSize: 12, lineHeight: 1.5, color: message.startsWith("Done") ? "#176b50" : "#a44238" }}>{message}</p>}
           </section>
         </div>
