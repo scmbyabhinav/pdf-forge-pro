@@ -40,7 +40,7 @@ True PDF compression, OCR, Office conversion, password protection and secure red
 The Worker manifest is a template. Replace its D1 database ID and configure the Resend API key as an encrypted Cloudflare Worker secret before deploying the API. Do not commit secrets. The Worker is not production-ready until rate limiting/Turnstile, integration tests, session lifecycle, quota reservation, job processing, file cleanup and privacy review are complete.
 
 ## Local vendor assets
-The production build runs `scripts/copy-vendor.mjs` to copy the pinned PDF.js 3.11.174 renderer/worker and pdf-lib 1.17.1 browser bundle from installed npm packages into `public/vendor`. The editor references only these same-origin assets; no CDN is needed at runtime. The initial page load still requires internet to fetch the site itself, but after assets are cached/downloaded, document operations run locally.
+The production build runs `scripts/copy-vendor.mjs` to copy PDF.js 5.6.205 ES-module renderer/worker assets and pdf-lib 1.17.1 into `public/vendor`. The supported workspace imports the same-origin PDF.js module and uses its matching worker; no runtime CDN is needed. The initial page load still requires internet to fetch the site itself, but after assets are cached/downloaded, document operations run locally.
 
 ## Browser PDF engine module
 `src/engines/pdf/operations.ts` now provides browser-side merge, split, extract, rotate and reorder functions using pdf-lib. The shared page-range parser is validated by Node's built-in test runner. These functions are engine primitives; the next UI step is to wire them to tool-specific routes and add PDF fixture-based export tests.
