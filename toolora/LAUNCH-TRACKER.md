@@ -39,7 +39,7 @@ This tracker records implementation facts. A task is only marked complete after 
 - [x] 30. Add local image-to-PDF for PNG/JPEG with signature validation and aspect-ratio preservation.
 - [ ] 31. Add true compression only after measurable output-size tests.
 - [x] 32. Create dedicated SEO landing pages for available PDF/image tools, including Delete PDF Pages.
-- [ ] 33. Add progress/cancellation and consistent multi-file download handling.
+- [x] 33. Package Split and multi-page PDF-to-PNG outputs into single ZIP downloads; progress/cancellation remains a separate improvement.
 - [ ] 34. Run desktop and mobile browser regression tests.
 - [ ] 35. Review accessibility, keyboard navigation and error states.
 
@@ -67,9 +67,9 @@ This tracker records implementation facts. A task is only marked complete after 
 ## Current verified baseline
 
 - Security remediation upgrades Next.js to 16.5.3, React to 19.2.3, PDF.js to 6.5.438 and PostCSS to 8.5.35; CI audit on the current run must confirm zero vulnerabilities.
-- Latest previous completed run #238 passed 26 Node tests but failed at React hooks lint; the state updates were then refactored and require fresh verification.
-- Current ESLint config uses the native Next.js 16 flat-config arrays. The latest lint-fix commit is under CI validation.
-- Cloudflare has reported a successful preview for an earlier commit only. The current latest commit still needs a deployment confirmation.
+- Latest completed verification before ZIP addition: run #248 passed 28 tests, npm audit (0 vulnerabilities), ESLint, Worker type-check and static export.
+- Current ESLint config uses native Next.js 16 flat-config arrays; the dedicated lint step passed in run #248.
+- Cloudflare confirmed the preview deployment for commit `7e68300`; later ZIP changes are awaiting a new deployment confirmation.
 - The legacy HTML editor is paused pending migration to PDF.js 6.5.438. The Worker and D1 files are templates/schema, not a deployed production backend.
 - No custom domain is required for the browser-local preview MVP.
 - PR #1 remains draft and unmerged. `main` remains untouched.
