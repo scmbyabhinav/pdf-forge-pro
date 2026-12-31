@@ -18,7 +18,7 @@ const icon: Record<string, string> = {
   "file-image": "▧", "file-text": "≡", scan: "⌕", braces: "{ }", qr: "▦",
 };
 
-const popularSlugs = ["merge-pdf", "split-pdf", "pdf-editor", "rotate-pdf", "watermark-pdf", "page-numbers"];
+const popularSlugs = ["merge-pdf", "split-pdf", "rotate-pdf", "watermark-pdf", "page-numbers", "image-to-pdf"];
 
 export default function Home() {
   const [query, setQuery] = useState("");
@@ -37,7 +37,7 @@ export default function Home() {
         <nav className="main-nav" aria-label="Main navigation">
           <a href="#popular">Popular tools</a><a href="#all-tools">All tools</a><a href="#why-toolora">Why Toolora</a>
         </nav>
-        <a className="header-cta" href="/pdf-editor.html">Open PDF editor <span aria-hidden="true">↗</span></a>
+        <a className="header-cta" href="/pdf-tools/">Open PDF tools <span aria-hidden="true">↗</span></a>
       </header>
 
       <section className="hero-section">
