@@ -21,3 +21,18 @@ test("rejects reversed and out-of-bounds ranges", () => {
   assert.throws(() => parsePageRanges("1-5", 4), RangeError);
   assert.throws(() => parsePageRanges("0", 4), RangeError);
 });
+
+
+test("rejects invalid page counts", () => {
+  assert.throws(() => parsePageRanges("1", 0), RangeError);
+  assert.throws(() => parsePageRanges("1", -1), RangeError);
+  assert.throws(() => parsePageRanges("1", 1.5), RangeError);
+});
+
+test("rejects unsafe integer page numbers", () => {
+  assert.throws(() => parsePageRanges("9007199254740992", 10), RangeError);
+});
+
+test("accepts whitespace around page ranges", () => {
+  assert.deepEqual(parsePageRanges(" 1 - 2 , 4 ", 4), [0, 1, 3]);
+});
