@@ -25,7 +25,7 @@ export default function TermsPage() {
         <h2>Your files and outputs</h2>
         <p>For the currently available browser-local operations, files are processed in your browser and output is saved through your browser. You are responsible for checking the output, preserving your originals and keeping backup copies. Do not rely on an unverified output for legal, regulatory, medical, financial or safety-critical decisions.</p>
         <h2>Prohibited use</h2>
-        <p>Do not use Toolora to process unlawful material, infringe another person's rights, distribute malware, interfere with the service or attempt unauthorised access to its infrastructure.</p>
+        <p>Do not use Toolora to process unlawful material, infringe another person&apos;s rights, distribute malware, interfere with the service or attempt unauthorised access to its infrastructure.</p>
         <h2>Service availability</h2>
         <p>This is a preview service. Features may change, be unavailable or be withdrawn. The preview is provided without a promise of uninterrupted availability or fitness for a particular purpose, to the extent permitted by applicable law.</p>
         <h2>Liability and updates</h2>
