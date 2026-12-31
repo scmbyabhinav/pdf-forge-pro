@@ -36,6 +36,19 @@ export async function extractPdfPages(input: PdfInput, selection: string): Promi
   return output.save();
 }
 
+/** Delete selected pages while always preserving at least one page. */
+export async function deletePdfPages(input: PdfInput, selection: string): Promise<Uint8Array> {
+  const document = await loadPdf(input);
+  const indexes = parsePageRanges(selection, document.getPageCount());
+  if (indexes.length >= document.getPageCount()) {
+    throw new RangeError("A PDF must contain at least one page. Select fewer pages to delete.");
+  }
+  for (const index of [...indexes].sort((a, b) => b - a)) {
+    document.removePage(index);
+  }
+  return document.save();
+}
+
 /** Split a PDF into one output document per comma-separated range. */
 export async function splitPdf(input: PdfInput, selections: string[]): Promise<Uint8Array[]> {
   if (!selections.length) throw new Error("Add at least one page range to split.");
