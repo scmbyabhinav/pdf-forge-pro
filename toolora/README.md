@@ -20,6 +20,25 @@ Preserve the legacy HTML editor until a replacement passes regression tests. Bun
 Never send document contents, filenames, extracted text or signatures to analytics. Browser memory limits mean unlimited file size or throughput cannot be promised.
 
 
+## Current launch scope
+
+The currently implemented public MVP is browser-local. The PDF workspace supports merge, split, extract, rotate, reorder, watermark, page numbering and an advanced coordinate-based crop operation. Input validation currently limits individual PDFs to 100 MB, a merge batch to 10 PDFs and a combined selection to 500 pages. These are application guardrails, not a guarantee that every device can process every file within those limits.
+
+The browser-local MVP does not upload documents, require account creation, enforce a verified-email task quota, send result emails or take payment. Do not advertise those backend features as live until the Cloudflare Worker, D1 database, email provider and frontend integration have all been deployed and end-to-end tested.
+
+Compress, OCR, Office conversion, image conversion, password protection and secure redaction are not launch-ready unless and until they are implemented and independently tested. The feature directory labels these honestly.
+
+## Deploy and validate
+
+- Pages project root: `toolora`
+- Build command: `npm run build`
+- Output directory: `out`
+- CI checks: `npm test`, `npm run typecheck:worker`, `npm run build`
+- Worker configuration template: `backend/wrangler.toml`
+- D1 migration: `backend/migrations/0001_initial.sql`
+
+The Worker manifest is a template. Replace its D1 database ID and configure the Resend API key as an encrypted Cloudflare Worker secret before deploying the API. Do not commit secrets. The Worker is not production-ready until rate limiting/Turnstile, integration tests, session lifecycle, quota reservation, job processing, file cleanup and privacy review are complete.
+
 ## Local vendor assets
 The production build runs `scripts/copy-vendor.mjs` to copy the pinned PDF.js 3.11.174 renderer/worker and pdf-lib 1.17.1 browser bundle from installed npm packages into `public/vendor`. The editor references only these same-origin assets; no CDN is needed at runtime. The initial page load still requires internet to fetch the site itself, but after assets are cached/downloaded, document operations run locally.
 
