@@ -48,8 +48,20 @@ function formatSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+const routeActions: Record<string, Action> = {
+  merge: "merge", split: "split", rotate: "rotate", reorder: "reorder",
+  watermark: "watermark", numbers: "numbers", image: "image", imagePdf: "imagePdf",
+  extract: "extract", delete: "delete", crop: "crop",
+};
+
+function initialAction(): Action {
+  if (typeof window === "undefined") return "merge";
+  const requested = new URLSearchParams(window.location.search).get("tool");
+  return requested && routeActions[requested] ? routeActions[requested] : "merge";
+}
+
 export default function PdfToolsPage() {
-  const [action, setAction] = useState<Action>("merge");
+  const [action, setAction] = useState<Action>(initialAction);
   const [files, setFiles] = useState<File[]>([]);
   const [pageCounts, setPageCounts] = useState<number[]>([]);
   const [selection, setSelection] = useState("1-3");
@@ -61,36 +73,25 @@ export default function PdfToolsPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [dragging, setDragging] = useState(false);
-  const [previews, setPreviews] = useState<{ page: number; image: string }[]>([]);
-  const [previewMessage, setPreviewMessage] = useState("");
+  const [previewState, setPreviewState] = useState<{ key: string; items: { page: number; image: string }[]; message: string } | null>(null);
+  const previewKey = useMemo(() => action + ":" + files.map((file) => file.name + ":" + file.size + ":" + file.lastModified).join("|"), [action, files]);
+  const previews = previewState?.key === previewKey ? previewState.items : [];
+  const previewMessage = previewState?.key === previewKey ? previewState.message : "";
   const inputRef = useRef<HTMLInputElement>(null);
 
   const totalPages = useMemo(() => pageCounts.reduce((sum, count) => sum + count, 0), [pageCounts]);
   const needsSelection = !["merge", "reorder", "imagePdf"].includes(action);
 
   useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("tool");
-    const routeActions: Record<string, Action> = {
-      merge: "merge", split: "split", rotate: "rotate", reorder: "reorder",
-      watermark: "watermark", numbers: "numbers", image: "image", imagePdf: "imagePdf", extract: "extract", delete: "delete", crop: "crop",
-    };
-    if (requested && routeActions[requested]) setAction(routeActions[requested]);
-  }, []);
-
-  useEffect(() => {
     let cancelled = false;
-    setPreviews([]);
-    setPreviewMessage("");
     if (action === "imagePdf" && files.length) {
       const imagePreviews = files.slice(0, 12).map((file, index) => ({
         page: index + 1,
         image: URL.createObjectURL(file),
       }));
-      setPreviews(imagePreviews);
-      setPreviewMessage(files.length > 12 ? "Showing first 12 of " + files.length + " images." : "");
+      setPreviewState({ key: previewKey, items: imagePreviews, message: files.length > 12 ? "Showing first 12 of " + files.length + " images." : "" });
       return () => imagePreviews.forEach((preview) => URL.revokeObjectURL(preview.image));
     }
-    setPreviewMessage("");
     const file = files[0];
     if (!file) return;
     async function renderPreviews() {
@@ -118,19 +119,18 @@ export default function PdfToolsPage() {
             canvas.height = 0;
           }
           if (!cancelled) {
-            setPreviews(results);
-            setPreviewMessage(document.numPages > limit ? "Showing first " + limit + " of " + document.numPages + " pages." : "");
+            setPreviewState({ key: previewKey, items: results, message: document.numPages > limit ? "Showing first " + limit + " of " + document.numPages + " pages." : "" });
           }
         } finally {
           await loadingTask.destroy().catch(() => undefined);
         }
       } catch {
-        if (!cancelled) setPreviewMessage("Preview unavailable for this PDF. You can still try processing it.");
+        if (!cancelled) setPreviewState({ key: previewKey, items: [], message: "Preview unavailable for this PDF. You can still try processing it." });
       }
     }
     void renderPreviews();
     return () => { cancelled = true; };
-  }, [files, action]);
+  }, [files, action, previewKey]);
   async function addFiles(incoming: File[]) {
     if (action === "imagePdf") {
       const images = incoming.filter((file) =>
