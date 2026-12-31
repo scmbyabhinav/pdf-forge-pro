@@ -15,6 +15,7 @@ export const tools: Tool[] = [
   { slug: "split-pdf", name: "Split PDF", description: "Split a document into separate files by page ranges.", category: "PDF essentials", icon: "split", status: "available", href: "/split-pdf/" },
   { slug: "rotate-pdf", name: "Rotate PDF", description: "Rotate selected pages and save the corrected document.", category: "PDF essentials", icon: "rotate", status: "available", href: "/rotate-pdf/" },
   { slug: "organize-pdf", name: "Organize PDF", description: "Reorder pages or extract selected pages.", category: "PDF essentials", icon: "pages", status: "available", href: "/organize-pdf/" },
+  { slug: "delete-pdf-pages", name: "Delete PDF pages", description: "Remove selected pages and save the remaining PDF.", category: "PDF essentials", icon: "trash", status: "available", href: "/delete-pdf-pages/" },
   { slug: "crop-pdf", name: "Crop PDF", description: "Crop selected pages using PDF-point coordinates (no visual crop selector yet).", category: "PDF essentials", icon: "pages", status: "limited", href: "/pdf-tools/?tool=crop" },
   { slug: "compress-pdf", name: "Compress PDF", description: "Reduce file size where the document structure allows it.", category: "PDF essentials", icon: "compress", status: "research" },
   { slug: "watermark-pdf", name: "Watermark PDF", description: "Add a text watermark to selected pages.", category: "PDF essentials", icon: "stamp", status: "available", href: "/watermark-pdf/" },
