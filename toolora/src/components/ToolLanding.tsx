@@ -28,7 +28,7 @@ export function ToolLanding({ title, description, action, steps, note }: ToolLan
         </section>
         <section style={{ marginTop: 28, padding: "4px 2px" }}>
           <h2 style={{ fontSize: 21 }}>Private, local processing</h2>
-          <p style={{ color: "#6c7973", lineHeight: 1.8 }}>This tool processes the selected file in your browser. The current workspace does not upload your PDF or require an account. Browser memory and document complexity can affect performance; check important output files before relying on them.</p>
+          <p style={{ color: "#6c7973", lineHeight: 1.8 }}>This tool processes your selected files in your browser. The current workspace does not upload your files or require an account. Browser memory and document complexity can affect performance; check important output files before relying on them.</p>
           {note && <p style={{ color: "#7a6250", lineHeight: 1.7, fontSize: 13 }}>{note}</p>}
         </section>
         <footer style={{ borderTop: "1px solid #e2eae4", marginTop: 55, paddingTop: 20, display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", color: "#829087", fontSize: 12 }}>
